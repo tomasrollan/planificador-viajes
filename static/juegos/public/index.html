@@ -1316,7 +1316,7 @@ function allMsg(){
 }
 
 function llBadge(r){return r.ll?(r.ll===3?'<span class="b bll3">⚡ Single Pass</span>':'<span class="b bll">⚡ Multi Pass</span>'):''}
-var LLX={1:'Lightning Lane Multi Pass · Tier 1: entre tus 3 primeras reservas solo podés elegir una de Tier 1. No se vende como Single Pass.',2:'Lightning Lane Multi Pass · Tier 2. No se vende como Single Pass.',3:'Lightning Lane Single Pass: se compra aparte, solo para esta atracción. No entra en Multi Pass.',4:'Lightning Lane Multi Pass.'};
+var LLX={1:'Multi Pass · Tier 1 (de las más pedidas): cuando elegís tus 3 primeras reservas del día, solo una puede ser de Tier 1. Las otras dos tienen que ser de Tier 2.',2:'Multi Pass · Tier 2: en tus 3 primeras reservas del día podés elegir las que quieras de este grupo.',3:'Single Pass: se compra aparte, solo para esta atracción. No entra en Multi Pass.',4:'Multi Pass: en este parque no hay Tiers, elegís las que quieras.'};
 function favBtn(r,day){var fv=isFav(day,r.id);return '<button class="mini rfav'+(fv?' on':'')+'" data-act="fav" data-id="'+r.id+'" aria-pressed="'+fv+'">'+(fv?'★ Imperdible':'☆ Marcar imperdible')+'</button>'}
 function doneBtns(r,day){
   var n=dn(day,r.id);
@@ -1452,9 +1452,8 @@ function renderRides(day){
 }
 function infoBlock(){
   return '<details class="info"><summary>Cómo funciona Lightning Lane</summary><ul>'+
-  '<li><b>Multi Pass:</b> hasta 3 reservas anticipadas con ventana de horario. En Magic Kingdom, EPCOT y Hollywood Studios solo 1 de las 3 puede ser de Tier 1. Después podés sumar más el mismo día.</li>'+
+  '<li><b>Multi Pass:</b> un pase pago por día. Reservás hasta 3 atracciones por adelantado, cada una con su franja horaria, y después de usar una podés sumar otra.</li><li><b>Tier 1 y Tier 2:</b> en Magic Kingdom, EPCOT y Hollywood Studios las atracciones de Multi Pass están en dos grupos. Tier 1 son las más pedidas: de tus 3 primeras reservas, solo una puede ser de Tier 1. Las de Tier 2 las elegís libremente.</li>'+
   '<li><b>Single Pass:</b> se compra aparte para las atracciones más pedidas (Seven Dwarfs, TRON, Cosmic Rewind, Rise of the Resistance, Flight of Passage). Máximo 2 por día.</li>'+
-  '<li><b>Premier Pass:</b> entrada a todas las Lightning Lane de un parque, sin horario.</li>'+
   '<li>La hora que pongas es la que querés ir (o el inicio de tu ventana), siempre en hora de Orlando. La reserva real se hace en la app oficial.</li>'+
   '<li>Fotos de Wikipedia / Wikimedia Commons, cada una con su licencia. Es una prueba: para producción se usarían las del proveedor oficial.</li></ul></details>';
 }
