@@ -101,9 +101,11 @@ input[type=search],input[type=text]{width:100%}
 .csec{font-family:Montserrat,sans-serif;font-weight:800;font-size:13px;margin:12px 0 2px}
 .cign{color:var(--mut);font-size:13px;margin:4px 0}
 .doneb{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;min-height:44px}
-.doneb.on{background:#d9f3e1;border-color:#9fd8b2;color:#14532d}
+.doneb{transition:background .15s,transform .1s}
+.doneb:active{transform:scale(.96)}
+.doneb.on{background:var(--wa);border-color:var(--wa);color:#fff}
 .donem{border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-size:18px;font-weight:800;min-height:44px;min-width:44px;color:var(--mut)}
-.pc.dn{opacity:.62}
+.pc.dn .ico,.pc.dn .pb{opacity:.6}
 .bd{background:#d9f3e1;color:#14532d}
 .prog{margin-bottom:10px}
 .prog>div:first-child{font-size:14px}
@@ -1121,13 +1123,17 @@ function capAnalyzeAll(results){
   });
   return {groups:out,ign:ign,total:total,n:results.length,errs:[]};
 }
-function capClose(){CAPTOK++;CAP=null;CAPRES=[];CAPOFF={};CAPAPP=false;document.getElementById('cmodal').hidden=true}
+function capClose(){clearInterval(CAPTMR);CAPT0=0;CAPTOK++;CAP=null;CAPRES=[];CAPOFF={};CAPAPP=false;document.getElementById('cmodal').hidden=true}
 function capShow(html){document.getElementById('cbox').innerHTML=html;document.getElementById('cmodal').hidden=false}
 function capErr(msg,det,keep){
   capShow('<h2>No pude cargar la captura</h2><p>'+esc(msg)+'</p>'+(det?'<p class="fine">Detalle: '+esc(det)+'</p>':'')+'<div class="acts"><button class="btn" data-act="'+(keep?'capmore':'cap')+'">Probar con otra</button><button class="btn ghost" data-act="capno">Cerrar</button></div>');
 }
+var CAPT0=0,CAPTMR=null;
 function capLoading(done,n){
-  capShow('<h2>Leyendo '+(n>1?n+' capturas':'tu captura')+'…</h2><p class="fine">'+(n>1?'Van '+done+' de '+n+'. ':'')+'Puede tardar unos segundos. La foto se manda a Cloudflare solo para leerla y no se guarda.</p><div class="acts"><button class="btn ghost" data-act="capno">Cancelar</button></div>');
+  if(!CAPT0)CAPT0=Date.now();
+  capShow('<h2>Leyendo '+(n>1?n+' capturas':'tu captura')+'…</h2><p class="fine" style="font-size:14px">⏱ <b id="capsec">'+Math.round((Date.now()-CAPT0)/1000)+'</b> s'+(n>1?' · van '+done+' de '+n:'')+'</p><p class="fine">La foto se manda a Cloudflare solo para leerla y no se guarda.</p><div class="acts"><button class="btn ghost" data-act="capno">Cancelar</button></div>');
+  clearInterval(CAPTMR);
+  CAPTMR=setInterval(function(){var e=document.getElementById('capsec');if(!e){clearInterval(CAPTMR);return}e.textContent=Math.round((Date.now()-CAPT0)/1000)},1000);
 }
 function capIgn(a){
   if(!a.ign.length)return '';
@@ -1156,6 +1162,7 @@ function capRender(a){
     }).join('');
   });
   h+=capIgn(a)+'<div class="acts"><button class="btn" style="flex:1 1 100%" data-act="capok">Agregar al plan</button>'+more+'<button class="btn ghost" data-act="capno">Cancelar</button></div>';
+  h+='<p class="fine" style="margin:10px 0 0;font-size:11px">⏱ Se leyó en '+a.secs+' s'+(a.info?' · '+esc(a.info):'')+'</p>';
   capShow(h);
 }
 function capApply(){
@@ -1192,10 +1199,10 @@ function capPrepare(file){
         var to=setTimeout(function(){if(!done){done=true;resolve(raw)}},6000);
         im.onload=function(){
           if(done)return;done=true;clearTimeout(to);
-          var w=im.naturalWidth,h=im.naturalHeight,m=1400,k=Math.min(1,m/Math.max(w,h));
+          var w=im.naturalWidth,h=im.naturalHeight,m=1200,k=Math.min(1,m/Math.max(w,h));
           cv.width=Math.round(w*k);cv.height=Math.round(h*k);
           ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(im,0,0,cv.width,cv.height);
-          try{resolve(cv.toDataURL('image/jpeg',0.85))}catch(e){resolve(raw)}
+          try{resolve(cv.toDataURL('image/jpeg',0.8))}catch(e){resolve(raw)}
         };
         im.onerror=function(){if(!done){done=true;clearTimeout(to);resolve(raw)}};
         im.src=raw;
@@ -1222,7 +1229,7 @@ function capOne(file){
   });
 }
 function capStart(files,append){
-  var tok=++CAPTOK,list=files.slice(0,6);
+  var tok=++CAPTOK,list=files.slice(0,6);CAPT0=Date.now();
   if(!append||!CAP){CAPRES=[];CAPOFF={};CAP=null}
   var prev=CAP;
   var results=new Array(list.length),pos=0,fin=0;
@@ -1244,7 +1251,9 @@ function capStart(files,append){
       capErr(bad[0]||'Probá con otra captura, más nítida.',d&&d.det,!!prev);return;
     }
     ok.forEach(function(r){CAPRES.push(r.res)});
-    CAP=capAnalyzeAll(CAPRES);CAP.errs=bad;CAP.n=CAPRES.length;
+    CAP=capAnalyzeAll(CAPRES);CAP.errs=bad;CAP.n=CAPRES.length;CAP.secs=((Date.now()-CAPT0)/1000).toFixed(1).replace('.',',');
+    CAP.info=ok.map(function(r){return (r.res.modelo||'?')+(r.res.intento>1?' (intento '+r.res.intento+')':'')+(r.res.ms?' '+(r.res.ms/1000).toFixed(1).replace('.',',')+' s':'')}).join(' · ');
+    clearInterval(CAPTMR);CAPT0=0;
     capRender(CAP);
   });
 }

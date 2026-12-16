@@ -70,30 +70,30 @@ export function parseReservas(raw) {
 }
 
 async function leer(env, img) {
+  const t0 = Date.now();
   const errores = [];
+  const msgs = [{ role: 'user', content: [{ type: 'text', text: PROMPT }, { type: 'image_url', image_url: { url: img } }] }];
+  // Orden pensado para velocidad: primero Qwen sin "pensar" (lo que más tarda), después con razonamiento mínimo,
+  // después el modelo chico, y recién al final Qwen con sus valores por defecto (el más lento).
   const intentos = [
-    () => env.AI.run(MODEL, {
-      messages: [{ role: 'user', content: [{ type: 'text', text: PROMPT }, { type: 'image_url', image_url: { url: img } }] }],
-      max_tokens: 900, temperature: 0, reasoning_effort: 'low',
-    }),
-    () => env.AI.run(MODEL, {
-      messages: [{ role: 'user', content: [{ type: 'text', text: PROMPT }, { type: 'image_url', image_url: { url: img } }] }],
-      max_tokens: 900,
-    }),
-    () => env.AI.run(MODEL_OCR, { task: 'query', image: img, question: PROMPT }),
+    ['qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1000, temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false } })],
+    ['qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1200, temperature: 0, reasoning_effort: 'low' })],
+    ['moondream', () => env.AI.run(MODEL_OCR, { task: 'query', image: img, question: PROMPT })],
+    ['qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1500 })],
   ];
   for (let i = 0; i < intentos.length; i++) {
+    const [modelo, run] = intentos[i];
     try {
-      const r = await intentos[i]();
+      const r = await run();
       const t = textOf(r);
       const p = parseReservas(t);
-      if (p) return { ok: true, ...p };
+      if (p) return { ok: true, ...p, ms: Date.now() - t0, modelo, intento: i + 1 };
       errores.push(`intento ${i + 1}: sin JSON (${t.slice(0, 120).replace(/\s+/g, ' ')})`);
     } catch (e) {
       errores.push(`intento ${i + 1}: ${String(e && e.message || e).slice(0, 160)}`);
     }
   }
-  return { ok: false, error: 'No pude leer la captura', detalle: errores.join(' | ').slice(0, 600) };
+  return { ok: false, error: 'No pude leer la captura', detalle: errores.join(' | ').slice(0, 600), ms: Date.now() - t0 };
 }
 
 export default {
