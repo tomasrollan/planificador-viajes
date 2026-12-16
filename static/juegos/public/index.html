@@ -1315,8 +1315,8 @@ function allMsg(){
   return parts.length?parts.join('\n\n')+legend(ll,d):'';
 }
 
-function llBadge(r){return r.ll?(r.ll===3?'<span class="b bll3">⚡ pago aparte</span>':'<span class="b bll">⚡ Multi Pass</span>'):''}
-var LLX={1:'Lightning Lane Multi Pass · Tier 1: entre tus 3 primeras reservas solo podés elegir una de Tier 1.',2:'Lightning Lane Multi Pass · Tier 2.',3:'Lightning Lane Single Pass: se compra aparte, solo para esta atracción.',4:'Lightning Lane Multi Pass.'};
+function llBadge(r){return r.ll?(r.ll===3?'<span class="b bll3">⚡ Single Pass</span>':'<span class="b bll">⚡ Multi Pass</span>'):''}
+var LLX={1:'Lightning Lane Multi Pass · Tier 1: entre tus 3 primeras reservas solo podés elegir una de Tier 1. No se vende como Single Pass.',2:'Lightning Lane Multi Pass · Tier 2. No se vende como Single Pass.',3:'Lightning Lane Single Pass: se compra aparte, solo para esta atracción. No entra en Multi Pass.',4:'Lightning Lane Multi Pass.'};
 function favBtn(r,day){var fv=isFav(day,r.id);return '<button class="mini rfav'+(fv?' on':'')+'" data-act="fav" data-id="'+r.id+'" aria-pressed="'+fv+'">'+(fv?'★ Imperdible':'☆ Marcar imperdible')+'</button>'}
 function doneBtns(r,day){
   var n=dn(day,r.id);
