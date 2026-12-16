@@ -883,7 +883,7 @@ function whatNow(day){
 }
 function goBtn(r,txt){return LOC[r.id]?'<a class="mini" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="'+mapsUrl(r)+'" target="_blank" rel="noopener">'+(txt||'🧭 Ir')+'</a>':''}
 function candRow(c,day){
-  return '<div class="sgr"><div class="t"><b>'+(c.fav?'★ ':'')+esc(c.r.name)+'</b><span class="sub">'+waitPill(c.r)+(c.walk!=null?' 📍 ~'+c.walk+' min a pie':'')+(c.inPlan?' · en tu plan':'')+'</span></div>'+
+  return '<div class="sgr"><div class="t"><b>'+(c.fav?'★ ':'')+esc(c.r.name)+'</b><span class="sub">'+waitPill(c.r)+(distTxt(c.r)?' '+distTxt(c.r):'')+(c.inPlan?' · en tu plan':'')+'</span></div>'+
   goBtn(c.r)+'<button class="mini" data-act="done" data-id="'+c.r.id+'">✓ Hecha</button></div>';
 }
 function whyTxt(c){return 'es la de menos espera'+(POS?' sumando la caminata':'')+(c.fav?' y es una de tus imperdibles':(c.inPlan?' y está en tu plan':''))}
