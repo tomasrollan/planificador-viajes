@@ -875,7 +875,7 @@ function nowHtml(day){
 var EVTS=[],PREVST={},ALHIT={};
 function watchLive(){
   pushSync();
-  var day=cur(),news=[];
+  var day=cur(),news=[],gone=false;
   Object.keys(RIDES).forEach(function(id){
     var r=RIDES[id],e=liveOf(r);if(!e||!e.status)return;
     var up=e.status==='OPERATING',now=up?'u':'d',pv=PREVST[id];PREVST[id]=now;
@@ -883,9 +883,10 @@ function watchLive(){
     var th=day.al&&day.al[id];
     var care=(day.items[id]&&!dn(day,id))||isFav(day,id)||th;
     if(pv&&care&&pv!==now){EVTS=EVTS.filter(function(x){return x.id!==id});EVTS.push({id:id,up:up,t:Date.now()});news.push((up?'🟢 Reabrió ':'⚠️ Se cerró ')+r.name)}
-    if(th){var hit=up&&e.wait!=null&&e.wait<=th&&!dn(day,id);if(hit&&!ALHIT[id])news.push('🔔 '+r.name+' está en '+e.wait+' min');ALHIT[id]=hit}
+    if(th&&up&&e.wait!=null&&e.wait<=th&&!dn(day,id)){news.push('🔔 '+r.name+' bajó a '+e.wait+' min');EVTS=EVTS.filter(function(x){return x.id!==id});EVTS.push({id:id,q:e.wait,th:th,t:Date.now()});delete day.al[id];gone=true}
   });
   EVTS=EVTS.filter(function(x){return Date.now()-x.t<45*60000});
+  if(gone)save();
   if(news.length){toast(news[0]+(news.length>1?' (+'+(news.length-1)+' avisos)':''));try{if(navigator.vibrate)navigator.vibrate([120,80,120])}catch(e){}}
 }
 function alertsHtml(day){
@@ -900,13 +901,9 @@ function alertsHtml(day){
     var x=day.xs[k],s=toMin(x.t);
     if(s!==null&&s-n>=0&&s-n<=30)h+='<div class="al"><span>🎆 <b>'+esc(x.n)+'</b> empieza en <b>'+(s-n)+' min</b> ('+x.t+')</span></div>';
   });
-  Object.keys(day.al||{}).forEach(function(id){
-    var r=RIDES[id];if(!r||r.park!==day.park||dn(day,id))return;
-    var e=liveOf(r),th=day.al[id];
-    if(e&&e.status==='OPERATING'&&e.wait!=null&&e.wait<=th)h+='<div class="al ok"><span>🔔 <b>'+esc(r.name)+'</b> está en <b>'+e.wait+' min</b> (pediste aviso con '+th+' o menos)</span><button data-act="bell" data-id="'+id+'">Cambiar</button></div>';
-  });
   EVTS.forEach(function(x){
     var r=RIDES[x.id];if(!r||r.park!==day.park)return;
+    if(x.q!=null){h+='<div class="al ok"><span>🔔 <b>'+esc(r.name)+'</b> bajó a <b>'+x.q+' min</b> (pediste aviso con '+x.th+' o menos). El aviso ya se quitó.</span>'+(LOC[r.id]?'<a href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'')+'<button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';return}
     h+='<div class="al '+(x.up?'ok':'bad')+'"><span>'+(x.up?'🟢 <b>'+esc(r.name)+'</b> reabrió':'⚠️ <b>'+esc(r.name)+'</b> se cerró o tiene una falla')+'</span><button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';
   });
   return h;
@@ -916,7 +913,7 @@ function mHide(){document.getElementById('cmodal').hidden=true}
 function bellBtn(r,day){var c=day.al&&day.al[r.id];return '<button class="mini'+(c?' on':'')+'" data-act="bell" data-id="'+r.id+'">🔔 '+(c?'Aviso: '+c+' min o menos':'Avisarme si baja la fila')+'</button>'}
 function bellModal(id){
   var r=RIDES[id];if(!r)return;U.bell=id;var d=cur(),e=liveOf(r),c=d.al&&d.al[id];
-  capShow('<h2>🔔 Avisarme si baja la fila</h2><p><b>'+esc(r.name)+'</b>'+(e&&e.wait!=null?' · ahora '+e.wait+' min':'')+'</p><p class="fine">Te aviso arriba de todo cuando la espera sea igual o menor a:</p><div class="opt">'+
+  capShow('<h2>🔔 Avisarme si baja la fila</h2><p><b>'+esc(r.name)+'</b>'+(e&&e.wait!=null?' · ahora '+e.wait+' min':'')+'</p><p class="fine">Te aviso una sola vez, cuando la espera sea igual o menor a esto. Después el aviso se quita solo.</p><div class="opt">'+
   [15,20,30,45,60].map(function(m){return '<button class="tchip'+(c===m?' on':'')+'" data-act="alset" data-id="'+id+'" data-m="'+m+'">'+m+' min</button>'}).join('')+
   '</div>'+pushLine()+'<div class="acts">'+(c?'<button class="btn ghost" data-act="alset" data-id="'+id+'" data-m="0">Quitar aviso</button>':'')+'<button class="btn ghost" data-act="mclose">Cerrar</button></div>');
 }
@@ -1208,7 +1205,12 @@ function pushSync(now){
     if(sig===PUSHLAST)return;
     swReady().then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){
       if(!s){PUSH=false;try{localStorage.removeItem('pj_push_v1')}catch(e){}return}
-      return api('POST','/api/push/sub',{endpoint:s.endpoint,alerts:p.alerts,evs:p.evs}).then(function(res){if(res.j&&res.j.ok)PUSHLAST=sig});
+      return api('POST','/api/push/sub',{endpoint:s.endpoint,alerts:p.alerts,evs:p.evs}).then(function(res){
+        if(!res.j||!res.j.ok)return;PUSHLAST=sig;
+        var f=res.j.fired||[],ch=false;if(!f.length)return;
+        S.days.forEach(function(d){Object.keys(d.al||{}).forEach(function(id){var r=RIDES[id],e=r&&liveOf(r);if(e&&e.eid&&f.indexOf(e.eid)>=0){delete d.al[id];ch=true}})});
+        if(ch){PUSHLAST='';save();renderBody()}
+      });
     }).catch(function(){});
   },now?50:1500);
 }

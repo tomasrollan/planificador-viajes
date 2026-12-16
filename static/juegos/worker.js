@@ -245,11 +245,13 @@ export class Avisos {
     }
     const old = await st.get(id);
     if (!old && (await st.list({ prefix: 's:', limit: 301 })).size > 300) return json({ ok: false, error: 'Demasiadas suscripciones' }, 429);
-    const prev = {};
-    ((old && old.alerts) || []).forEach((a) => { prev[a.eid + '|' + a.th] = a.armed; });
+    // Los avisos de fila son de una sola vez: los que ya se mandaron no se vuelven a aceptar hasta que el celu
+    // confirme que los quitó (deja de mandarlos). Mientras tanto se le devuelven en "fired" para que los borre.
+    const got = new Set(body.alerts.map((a) => a.eid));
+    const fired = ((old && old.fired) || []).filter((e) => got.has(e));
     const s = {
-      endpoint: body.endpoint, upd: Date.now(), pend: (old && old.pend) || [],
-      alerts: body.alerts.map((a) => ({ park: a.park, eid: a.eid, name: a.name, th: a.th, armed: prev[a.eid + '|' + a.th] !== false })),
+      endpoint: body.endpoint, upd: Date.now(), pend: (old && old.pend) || [], fired,
+      alerts: body.alerts.filter((a) => !fired.includes(a.eid)),
       evs: body.evs,
     };
     await st.put(id, s);
@@ -258,7 +260,7 @@ export class Avisos {
     s.evs.forEach((e) => { next = Math.min(next, e.at + 1000); });
     const cur = await st.getAlarm();
     if (next < Infinity && (!cur || next < cur)) await st.setAlarm(Math.max(next, Date.now() + 3000));
-    return json({ ok: true });
+    return json({ ok: true, fired });
   }
   async alarm() {
     const st = this.state.storage, now = Date.now();
@@ -283,14 +285,17 @@ export class Avisos {
       for (const [k, s] of subs) {
         const msgs = [];
         let dirty = false;
+        const left = [];
         for (const a of s.alerts) {
           const e = live[a.park] && live[a.park][a.eid];
-          if (!e) continue;
-          const w = e.queue && e.queue.STANDBY && e.queue.STANDBY.waitTime;
-          const hit = e.status === 'OPERATING' && typeof w === 'number' && w <= a.th;
-          if (hit && a.armed) { msgs.push({ title: '🔔 ' + a.name + ': ' + w + ' min de fila', body: 'Bajó a ' + w + ' min (pediste aviso con ' + a.th + ' o menos).', tag: 'al-' + a.eid }); a.armed = false; dirty = true; }
-          else if (!hit && !a.armed && (e.status !== 'OPERATING' || typeof w !== 'number' || w > a.th + 5)) { a.armed = true; dirty = true; }
+          const w = e && e.queue && e.queue.STANDBY && e.queue.STANDBY.waitTime;
+          if (e && e.status === 'OPERATING' && typeof w === 'number' && w <= a.th) {
+            // Avisa una vez y el aviso se quita solo.
+            msgs.push({ title: '🔔 ' + a.name + ': ' + w + ' min de fila', body: 'Bajó a ' + w + ' min (pediste aviso con ' + a.th + ' o menos). El aviso ya se quitó.', tag: 'al-' + a.eid });
+            s.fired = (s.fired || []).concat(a.eid).slice(-40); dirty = true;
+          } else left.push(a);
         }
+        s.alerts = left;
         const keep = [];
         for (const ev of s.evs) {
           if (ev.at > now) keep.push(ev);
