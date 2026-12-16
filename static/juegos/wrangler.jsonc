@@ -1,0 +1,9 @@
+{
+  // Worker aparte, sin Access, para compartir el planificador de juegos (esperas en vivo y fotos).
+  // Se despliega con la raíz del proyecto en static/juegos (ver README.md de esa carpeta).
+  "name": "planificador-juegos",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
