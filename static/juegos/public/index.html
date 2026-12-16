@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planificador de juegos · Disney World</title>
-<meta name="theme-color" content="#005da6">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Juegos">
@@ -14,8 +14,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f6fb;--card:#fff;--ink:#14233b;--mut:#566780;--pri:#005da6;--pri2:#002a66;--gold:#e0a82e;--line:#dce4ef;--soft:#eaf2fb;--wa:#1a8f4a;--warn:#fff3d6;--warnink:#6b4a00}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#13213a;--ink:#e9eff9;--mut:#a3b5d1;--pri:#2b86d6;--line:#26395b;--soft:#1a2c4d;--warn:#3a2e10;--warnink:#f2d78a}}
+:root{color-scheme:light;--bg:#f7f9fd;--card:#fff;--ink:#0e1f45;--mut:#5a6b8c;--pri:#1a5fe0;--pri2:#0b3a9e;--gold:#f2b632;--line:#e0e8f5;--soft:#eaf1ff;--wa:#1a8f4a;--warn:#fff4d9;--warnink:#6b4a00;--sh:0 1px 3px rgba(14,31,69,.07),0 4px 14px rgba(14,31,69,.05)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -30,16 +29,16 @@ button{cursor:pointer;touch-action:manipulation}
 .brand b{display:block;font-size:15px;font-weight:800;line-height:1.1}
 .brand span{font-size:12px;color:var(--mut)}
 .clock{font-size:12px;font-weight:600;color:var(--mut);background:var(--soft);border-radius:999px;padding:5px 10px;white-space:nowrap}
-.banner{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:12px 14px 10px}
+.banner{background:var(--card);color:var(--ink);padding:12px 14px 12px;border-bottom:1px solid var(--line)}
 .banner h1{margin:0 0 8px;font-size:17px;font-weight:800;line-height:1.2}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .days::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;min-height:44px}
-.chip.on{background:#fff;color:var(--pri2);border-color:#fff}
-.chip.add{border-style:dashed}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;min-height:44px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.chip.add{border-style:dashed;color:var(--pri);border-color:var(--pri)}
 main{max-width:760px;margin:0 auto;padding:12px 12px 110px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
-.hint{border-color:var(--gold);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px;box-shadow:var(--sh)}
+.hint{border-color:var(--pri);background:var(--soft)}
 .hint h2{margin:0 0 6px;font-size:15px}
 .hint ol{margin:0 0 8px;padding-left:20px}
 .hint li{margin:3px 0}
@@ -47,7 +46,6 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 110px}
 .parks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .park{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 8px;font-weight:600;font-size:13px;min-height:48px;text-align:center}
 .park.on{border-color:var(--pri);background:var(--soft);color:var(--pri)}
-@media(prefers-color-scheme:dark){.park.on{color:#bfe0ff}}
 .row2{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .row2 label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
 input[type=date],input[type=search],input[type=text],select{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px}
@@ -56,18 +54,18 @@ input[type=search],input[type=text]{width:100%}
 .filters{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
 .pill{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:40px;white-space:nowrap}
-.pill.on{background:var(--gold);border-color:var(--gold);color:#2b1d00}
+.pill.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .jump{display:flex;gap:8px;overflow-x:auto;position:sticky;top:53px;z-index:4;background:var(--bg);padding:8px 0;margin:0 -12px 6px;padding-left:12px;padding-right:12px;scrollbar-width:none}
 .jump::-webkit-scrollbar{display:none}
 .jchip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:40px;white-space:nowrap}
 .pnote{background:var(--warn);color:var(--warnink);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 .pnote p{margin:2px 0}
-.land{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden;scroll-margin-top:110px}
+.land{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden;box-shadow:var(--sh);scroll-margin-top:110px}
 .lhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;padding:12px 14px;font-family:Montserrat,sans-serif;font-weight:800;font-size:15px;text-align:left;min-height:48px}
 .lhead small{font-family:Inter,sans-serif;font-weight:600;color:var(--mut);font-size:12px;white-space:nowrap}
 .lhead .cnt{background:var(--pri);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
 .lbody{padding:0 8px 8px}
-.ride{border:1.5px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--card)}
+.ride{border:1.5px solid var(--line);border-radius:16px;margin-bottom:8px;background:var(--card)}
 .ride.sel{border-color:var(--pri);background:var(--soft)}
 .ride.off{opacity:.55}
 .rhead{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:9px 10px;text-align:left;min-height:64px}
@@ -85,10 +83,8 @@ input[type=search],input[type=text]{width:100%}
 .b2,.b4{background:#cfe3f8;color:#00396e}
 .b3{background:var(--pri2);color:#ffd87a}
 .b0{background:var(--line);color:var(--mut)}
-@media(prefers-color-scheme:dark){.b2,.b4{background:#25466f;color:#d6eaff}}
 .w{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;vertical-align:middle;margin:0 4px 2px 0}
 .wg{background:#d4efdb;color:#14532d}.wy{background:#fde9c4;color:#7a4b00}.wr{background:#fbd5d1;color:#8a1c12}.wx{background:var(--line);color:var(--mut)}
-@media(prefers-color-scheme:dark){.wg{background:#1d4a2c;color:#c9f2d4}.wy{background:#5a4210;color:#ffe3a8}.wr{background:#612622;color:#ffd0cb}}
 .rnote{margin:0;padding:0 12px 8px 74px;font-size:12px;color:var(--warnink)}
 .rlive{margin:0;padding:0 12px 8px 74px;font-size:12px;color:var(--mut)}
 .rctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0 10px 10px 74px}
@@ -106,32 +102,29 @@ input[type=search],input[type=text]{width:100%}
 .warn ul{margin:6px 0 0;padding-left:18px}
 .sum .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .sum .stats b{display:block;font-family:Montserrat,sans-serif;font-size:19px;font-weight:800;color:var(--pri)}
-@media(prefers-color-scheme:dark){.sum .stats b{color:#8cc6ff}}
 .sum .stats span{font-size:12px;color:var(--mut)}
 .fine{font-size:12px;color:var(--mut);margin:8px 0}
 .pc{display:grid;grid-template-columns:44px 1fr 44px;gap:2px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
 .pc .ico{width:44px;height:44px}
 .pc .rctl{grid-column:1/-1;padding:4px 0 0}
 .pt{font-family:Montserrat,sans-serif;font-weight:800;font-size:12px;color:var(--pri);display:block}
-@media(prefers-color-scheme:dark){.pt{color:#8cc6ff}}
 .pb b{display:block;font-weight:600;line-height:1.25}
 .pb small{color:var(--mut);font-size:12px}
 .x{border:none;background:none;font-size:18px;color:var(--mut);min-height:44px;min-width:44px}
 h3{font-size:14px;margin:18px 0 8px}
 .msg{white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px;font:13.5px/1.5 Inter,sans-serif;margin:0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.btn{border:none;border-radius:12px;padding:12px 16px;font-weight:700;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:var(--pri);color:#fff}
+.btn{border:none;border-radius:14px;padding:12px 16px;font-weight:700;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:var(--pri);color:#fff}
 .btn.wa{background:var(--wa);flex:1 1 200px}
 .btn.ghost{background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
 details.info{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:6px;font-size:14px}
 details.info summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
 details.info li{margin:4px 0}
 .foot{font-size:12px;color:var(--mut);margin:14px 4px}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.nav{box-shadow:0 -4px 16px rgba(14,31,69,.06);position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
 .ntab{border:none;background:none;border-radius:12px;padding:6px;font-weight:700;font-size:13px;min-height:52px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .ntab span{font-size:20px;line-height:1}
 .ntab.on{background:var(--soft);color:var(--pri)}
-@media(prefers-color-scheme:dark){.ntab.on{color:#bfe0ff}}
 .ntab .cnt{background:var(--pri);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pri2);color:#fff;padding:10px 12px 10px 16px;border-radius:12px;font-weight:600;z-index:20;max-width:92vw;display:flex;gap:12px;align-items:center}
 .toast button{border:none;background:none;color:var(--gold);font-weight:800;min-height:44px;padding:0 6px}
@@ -158,6 +151,12 @@ details.info li{margin:4px 0}
 </main>
 <nav class="nav" id="tabs" aria-label="Secciones"></nav>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="tmsg"></span><button id="tact" data-act="undo" hidden>Deshacer</button></div>
+<div class="modal" id="imodal" hidden>
+  <div class="mbox">
+    <p id="imsg"></p>
+    <div class="acts"><button class="btn" data-act="doimport">Agregar a mis días</button><button class="btn ghost" data-act="noimport">Ahora no</button></div>
+  </div>
+</div>
 <div class="modal" id="modal" hidden>
   <div class="mbox">
     <p><b>Copiá el texto a mano</b> (mantené apretado y elegí Copiar):</p>
@@ -510,17 +509,37 @@ function uid(){return 'd'+Date.now().toString(36)+Math.random().toString(36).sli
 function newDay(park,date){return {id:uid(),park:park,date:date||'',items:{}}}
 
 var KEY='pj_disney_v1',HK='pj_hint_v3';
-var S=null;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
-if(!S||!Array.isArray(S.days)||!S.days.length){S={days:[newDay('mk')],cur:null}}
-S.days=S.days.filter(function(d){return d&&PK[d.park]}).map(function(d){
-  var it={};Object.keys(d.items||{}).forEach(function(k){if(RIDES[k])it[k]={time:d.items[k].time||'',ll:!!d.items[k].ll&&RIDES[k].ll>0}});
-  return {id:d.id||uid(),park:d.park,date:d.date||'',title:String(d.title||'').slice(0,60),items:it};
-});
-if(!S.days.length)S.days=[newDay('mk')];
-if(!S.days.some(function(d){return d.id===S.cur}))S.cur=S.days[0].id;
+var S=null,RAW=null;
+try{RAW=localStorage.getItem(KEY);S=JSON.parse(RAW)}catch(e){S=null}
+function fixState(o){
+  if(!o||!Array.isArray(o.days)||!o.days.length)return null;
+  var days=o.days.filter(function(d){return d&&PK[d.park]}).map(function(d){
+    var it={};Object.keys(d.items||{}).forEach(function(k){if(RIDES[k])it[k]={time:d.items[k].time||'',ll:!!d.items[k].ll&&RIDES[k].ll>0}});
+    return {id:d.id||uid(),park:d.park,date:d.date||'',title:String(d.title||'').slice(0,60),items:it};
+  });
+  if(!days.length)return null;
+  var cur=days.some(function(d){return d.id===o.cur})?o.cur:days[0].id;
+  return {days:days,cur:cur};
+}
+/* si lo guardado existe pero no se pudo leer, lo dejamos aparte para no pisarlo */
+if(RAW&&!fixState(S)){try{localStorage.setItem(KEY+'_corrupto',RAW)}catch(e){}}
+S=fixState(S)||{days:[newDay('mk')],cur:null};
+S.cur=S.days.some(function(d){return d.id===S.cur})?S.cur:S.days[0].id;
+function hasItems(o){return !!o&&o.days.some(function(d){return Object.keys(d.items).length>0})}
 var U={view:'rides',q:'',onlyLL:false,short:false,noClosed:false,sort:'zone',closed:{},undo:null};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* Guardado en 3 lugares: localStorage, copia espejo (IndexedDB) y pedido de almacenamiento permanente */
+function idbOpen(cb){try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
+function idbPut(v){idbOpen(function(db){if(!db)return;try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'plan');tx.oncomplete=function(){db.close()}}catch(e){}})}
+function idbGet(cb){idbOpen(function(db){if(!db)return cb(null);try{var q=db.transaction('kv','readonly').objectStore('kv').get('plan');q.onsuccess=function(){db.close();cb(q.result||null)};q.onerror=function(){cb(null)}}catch(e){cb(null)}})}
+function save(){
+  var j=JSON.stringify(S);
+  try{localStorage.setItem(KEY,j)}catch(e){}
+  idbPut(j);
+}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+function saveIfAny(){if(hasItems(S))save()}
+document.addEventListener('visibilitychange',function(){if(document.hidden)saveIfAny()});
+window.addEventListener('pagehide',saveIfAny);
 function cur(){return S.days.filter(function(d){return d.id===S.cur})[0]||S.days[0]}
 
 function liveOf(r){var L=LIVE[r.park];return (L&&L.data&&L.data[r.id])||null}
@@ -687,6 +706,27 @@ function planCard(x){
   '<div class="pb"><span class="pt">'+(it.time||'Sin hora')+'</span><b>'+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+'</small> '+(it.ll?'<span class="b b'+r.ll+'">⚡ '+LLM[r.ll]+'</span>':'')+waitPill(r)+'</div>'+
   '<button class="x" data-act="rmitem" data-id="'+r.id+'" aria-label="Quitar '+esc(r.name)+'">✕</button>'+ctl(r,it)+'</div>';
 }
+function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return JSON.parse(decodeURIComponent(escape(atob(t))))}
+function planLink(days){
+  var o={v:1,d:days.filter(function(d){return count(d)>0}).map(function(d){
+    return {p:d.park,t:d.title||'',dt:d.date||'',i:planList(d).map(function(x){return [x.r.id,x.it.time||'',x.it.ll?1:0]})};
+  })};
+  return o.d.length?location.origin+location.pathname+'#p='+b64e(o):'';
+}
+function readImport(t){
+  var o;try{o=b64d(t)}catch(e){return null}
+  if(!o||o.v!==1||!Array.isArray(o.d))return null;
+  var days=o.d.slice(0,14).map(function(d){
+    if(!d||!PK[d.p])return null;
+    var it={};(Array.isArray(d.i)?d.i.slice(0,80):[]).forEach(function(x){
+      if(!Array.isArray(x)||!RIDES[x[0]])return;
+      it[x[0]]={time:/^\d\d:\d\d$/.test(x[1])?x[1]:'',ll:!!x[2]&&RIDES[x[0]].ll>0};
+    });
+    return {id:uid(),park:d.p,date:/^\d{4}-\d\d-\d\d$/.test(d.dt)?d.dt:'',title:String(d.t||'').slice(0,60),items:it};
+  }).filter(function(d){return d&&Object.keys(d.items).length});
+  return days.length?days:null;
+}
 function waUrl(msg){return 'https://wa.me/?text='+encodeURIComponent(msg)}
 function renderPlan(day){
   var L=planList(day);
@@ -702,8 +742,10 @@ function renderPlan(day){
   '<h3>Mensaje para WhatsApp</h3><pre class="msg" id="msg">'+esc(msg)+'</pre>'+
   '<div class="acts">'+(canShare?'<button class="btn wa" data-act="share">Compartir</button>':'<button class="btn wa" data-act="copy">Copiar para WhatsApp</button>')+
   (canShare?'<button class="btn ghost" data-act="copy">Copiar</button>':'')+
+  '<button class="btn ghost" data-act="link">🔗 Copiar link del plan</button>'+
   '<a class="btn ghost" id="wal" href="'+waUrl(msg)+'" target="_blank" rel="noopener">Abrir WhatsApp</a>'+
-  (withItems>1?'<button class="btn ghost" data-act="copyall">Copiar todos los días</button>':'')+'</div>';
+  (withItems>1?'<button class="btn ghost" data-act="copyall">Copiar todos los días</button><button class="btn ghost" data-act="linkall">🔗 Link de todos los días</button>':'')+'</div>'+
+  '<p class="fine">El link abre el plan ya cargado en otro celu (se suma a sus días, no pisa nada). También te sirve de respaldo.</p>';
 }
 function renderBody(){
   var d=cur();
@@ -719,9 +761,9 @@ function toast(m,act){
   t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true;U.undo=null},act?6000:2600);
 }
 function showModal(t){var m=document.getElementById('modal'),x=document.getElementById('mtext');x.value=t;m.hidden=false;x.focus();x.select()}
-function copyText(t){
+function copyText(t,msg){
   if(!t){toast('Todavía no hay nada en el plan');return}
-  var ok=function(){toast('Copiado. Pegalo en WhatsApp ✔')};
+  var ok=function(){toast(msg||'Copiado. Pegalo en WhatsApp ✔')};
   try{navigator.clipboard.writeText(t).then(ok,function(){showModal(t)})}catch(e){showModal(t)}
 }
 function shareText(t){
@@ -779,6 +821,10 @@ document.addEventListener('click',function(e){
   else if(a==='rmitem'){removeItem(d,el.dataset.id)}
   else if(a==='copy'){copyText(dayMsg(d))}
   else if(a==='copyall'){copyText(allMsg())}
+  else if(a==='link'){copyText(planLink([d]),'Link copiado. Pegalo en WhatsApp ✔')}
+  else if(a==='linkall'){copyText(planLink(S.days),'Link copiado. Pegalo en WhatsApp ✔')}
+  else if(a==='doimport'){doImport()}
+  else if(a==='noimport'){IMP=null;document.getElementById('imodal').hidden=true}
   else if(a==='share'){shareText(dayMsg(d))}
   else if(a==='closem'){document.getElementById('modal').hidden=true}
   else if(a==='reload'){delete LIVE[d.park];renderBody();loadLive(d.park).then(function(){renderBody()})}
@@ -803,7 +849,28 @@ function tick(){
   try{document.getElementById('clock').textContent='Orlando '+new Intl.DateTimeFormat('es-AR',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){}
 }
 tick();setInterval(tick,30000);
+var IMP=null;
+function doImport(){
+  if(!IMP)return;
+  IMP.forEach(function(d){S.days.push(d)});S.cur=IMP[0].id;IMP=null;
+  save();document.getElementById('imodal').hidden=true;U.view='plan';renderAll();window.scrollTo(0,0);toast('Plan agregado a tus días ✔');
+}
+/* si abrieron un link de plan: se pregunta antes de sumarlo, nunca pisa lo que ya hay */
+if(/^#p=/.test(location.hash)){
+  var imp=readImport(location.hash.slice(3));
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(imp){
+    IMP=imp;var n=0;imp.forEach(function(d){n+=Object.keys(d.items).length});
+    document.getElementById('imsg').innerHTML='Te mandaron un plan con <b>'+n+' atracciones</b> en '+imp.length+(imp.length>1?' días':' día')+'. ¿Lo agregamos a tus días? <span class="fine">No borra lo que ya tenés.</span>';
+    document.getElementById('imodal').hidden=false;
+  }
+}
 renderAll();
+/* si el navegador perdió lo guardado, se recupera de la copia espejo */
+if(!hasItems(S)){idbGet(function(v){
+  var o=null;try{o=fixState(JSON.parse(v))}catch(e){}
+  if(o&&hasItems(o)&&!hasItems(S)){S=o;save();renderAll();toast('Recuperamos tu plan guardado ✔')}
+})}
 loadAllLive();
 setInterval(function(){if(!document.hidden)loadAllLive()},300000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){var L=LIVE[cur().park];if(!L||Date.now()-L.ts>120000)loadAllLive()}});
