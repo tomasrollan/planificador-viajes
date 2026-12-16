@@ -36,7 +36,7 @@ function pushPayload(){
       if(s-15>n)evs.push({at:at(s-15),title:'⚡ '+x.r.name+' en 15 min',body:'Tu Lightning Lane empieza a las '+x.it.time+'.',tag:'ll-'+x.r.id});
       if(s>n)evs.push({at:at(s),title:'⚡ '+x.r.name+': ya podés pasar',body:'Tu Lightning Lane está abierta'+(x.it.end?' hasta las '+x.it.end:'')+'.',tag:'ll-'+x.r.id});
     });
-    Object.keys(day.xs||{}).forEach(function(k){var x=day.xs[k],s=toMin(x.t);if(s!==null&&s-20>n)evs.push({at:at(s-20),title:'🎆 '+x.n+' en 20 min',body:'Empieza a las '+x.t+'.',tag:'sh-'+k.slice(0,40)})});
+    Object.keys(day.xs||{}).forEach(function(k){var x=day.xs[k],s=toMin(x.t);if(!x.d&&s!==null&&s-20>n)evs.push({at:at(s-20),title:'🎆 '+x.n+' en 20 min',body:'Empieza a las '+x.t+'.',tag:'sh-'+k.slice(0,40)})});
   }
   evs.sort(function(a,b){return a.at-b.at});
   return {alerts:alerts.slice(0,20),evs:evs.slice(0,20)};

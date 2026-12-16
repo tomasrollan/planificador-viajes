@@ -149,7 +149,7 @@ function alertsHtml(day){
   });
   if(isToday(day)&&n!==null)Object.keys(day.xs||{}).forEach(function(k){
     var x=day.xs[k],s=toMin(x.t);
-    if(s!==null&&s-n>=0&&s-n<=30)h+='\u0001<div class="al"><span>🎆 <b>'+esc(x.n)+'</b> empieza en <b>'+(s-n)+' min</b> ('+x.t+')</span></div>';
+    if(!x.d&&s!==null&&s-n>=0&&s-n<=30)h+='\u0001<div class="al"><span>🎆 <b>'+esc(x.n)+'</b> empieza en <b>'+(s-n)+' min</b> ('+x.t+')</span></div>';
   });
   EVTS.forEach(function(x){
     var r=RIDES[x.id];if(!r||dps(day).indexOf(r.park)<0)return;
@@ -237,12 +237,12 @@ function showsPlan(day){
   var xs=day.xs||{},ks=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   if(!ks.length)return '';
   return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">🎆 Shows y desfiles</h2>'+ks.map(function(k){
-    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+(xs[k].e?'–'+xs[k].e+' · dura ~'+(toMin(xs[k].e)-toMin(xs[k].t))+' min':'')+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
+    return '<div class="sgr'+(xs[k].d?' vis':'')+'"><div class="t"><b>'+esc(xs[k].n)+'</b>'+(xs[k].d?'<span class="b bd">✅ Visto</span>':'')+'<span class="sub">'+xs[k].t+(xs[k].e?'–'+xs[k].e+' · dura ~'+(toMin(xs[k].e)-toMin(xs[k].t))+' min':'')+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button><button class="pdone sm'+(xs[k].d?' on':'')+'" data-act="xdone" data-k="'+esc(k)+'" aria-pressed="'+(!!xs[k].d)+'" aria-label="'+(xs[k].d?'Desmarcar ':'Marcar como visto: ')+esc(xs[k].n)+'">✓</button></div>';
   }).join('')+'</div>';
 }
 function resumen(day){
   var ids=Object.keys(day.done||{}).filter(function(id){return RIDES[id]&&dn(day,id)>0});
-  if(!ids.length)return '';
+  if(!ids.length&&!Object.keys(day.xs||{}).some(function(k){return day.xs[k].d}))return '';
   var pas=0,ll=0,top=null,lw=null;
   ids.forEach(function(id){
     var x=day.done[id];pas+=x.n;
@@ -252,12 +252,13 @@ function resumen(day){
   });
   var fs=favStats(day,true),xs=day.xs||{},xk=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   var out='🌙 *Resumen del día*'+(day.title?' · '+day.title:'')+'\n'+parkNames(day)+(day.date?' · '+fmtDate(day.date):'')+'\n\n';
-  out+='🎢 Hicimos '+ids.length+' atracci'+(ids.length===1?'ón':'ones')+(pas>ids.length?' ('+pas+' subidas contando las repetidas)':'')+'\n';
+  if(ids.length)out+='🎢 Hicimos '+ids.length+' atracci'+(ids.length===1?'ón':'ones')+(pas>ids.length?' ('+pas+' subidas contando las repetidas)':'')+'\n';
   if(ll)out+='⚡ '+ll+' con Lightning Lane\n';
   if(top)out+='🔁 La que más repetimos: '+RIDES[top].name+' ×'+day.done[top].n+'\n';
   if(lw)out+='⏱ La fila más larga: '+RIDES[lw].name+' ('+day.done[lw].w+' min)\n';
   if(fs.t)out+='⭐ Imperdibles: '+fs.d+' de '+fs.t+'\n';
-  if(xk.length)out+='🎆 Shows: '+xk.map(function(k){return xs[k].n}).join(', ')+'\n';
+  var xv=xk.filter(function(k){return xs[k].d});
+  if(xv.length)out+='🎆 Shows que vimos: '+xv.map(function(k){return xs[k].n}).join(', ')+'\n';
   ids.sort(function(a,b){var ta=doneAt(day,a)||'99',tb=doneAt(day,b)||'99';return ta<tb?-1:ta>tb?1:0});
   out+='\n'+ids.map(function(id){return '✅ '+RIDES[id].name+(day.done[id].n>1?' ×'+day.done[id].n:'')}).join('\n');
   return out;

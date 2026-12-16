@@ -45,7 +45,7 @@ function dayBody(day){
     if(n){tag+=' ✅'+(n>1?'×'+n:'');anyD=true}
     rows.push({k:x.it.time||'99:99',s:pre+other+x.r.name+tag});
   });
-  xk.forEach(function(k){rows.push({k:xs[k].t,s:xs[k].t+' – 🎆 '+xs[k].n})});
+  xk.forEach(function(k){rows.push({k:xs[k].t,s:xs[k].t+' – 🎆 '+xs[k].n+(xs[k].d?' ✅':'')})});
   rows.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0});
   out+=rows.map(function(r){return r.s}).join('\n');
   return {text:out.trim(),ll:ll,dn:anyD||ps.done>0};

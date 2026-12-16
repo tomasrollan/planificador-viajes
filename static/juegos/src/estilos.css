@@ -125,6 +125,7 @@ body{overflow-x:clip}
 .hn b{display:block;font-weight:600;line-height:1.25}
 .hn small{color:var(--mut);font-size:12px}
 .pdone.sm{width:40px;height:40px;font-size:16px;flex:none}
+.sgr.vis .t b{color:#14532d}
 .alx{display:block;margin:-2px 0 8px auto;min-height:36px}
 .bll{background:#dbe8fb;color:#0b3a9e}
 .bi1,.bi2,.bi3{background:var(--line);color:var(--mut)}

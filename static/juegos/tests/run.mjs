@@ -207,6 +207,11 @@ await prueba('shows del día: horario, dónde es y se suma al plan', async () =>
   a.click(a.$('.shw .tchip')); a.click(a.$('[data-v=plan]'));
   assert.match(T(a.$$('.card').find((e) => /Shows y desfiles/.test(T(e)))), /Happily Ever After.*dura ~18 min.*Fantasyland/);
   assert.equal(a.plan().days[0].xs[Object.keys(a.plan().days[0].xs)[0]].e, tt(N + 78));
+  a.click(a.$('[data-act=xdone]'));
+  assert.equal(a.plan().days[0].xs[Object.keys(a.plan().days[0].xs)[0]].d, 1); assert.match(T(a.$('.sgr.vis')), /Visto/);
+  assert.ok(a.$('.sgr.vis .pdone.on'));
+  a.click(a.$('#syb')); a.click(a.$('[data-act=resumen]')); await wait(40);
+  assert.match(a.w.__clip.at(-1), /Shows que vimos: Happily Ever After/);
   assert.deepEqual(a.errs, []);
 });
 await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e ignora restaurantes', async () => {

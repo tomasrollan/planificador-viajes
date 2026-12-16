@@ -141,6 +141,7 @@ body{overflow-x:clip}
 .hn b{display:block;font-weight:600;line-height:1.25}
 .hn small{color:var(--mut);font-size:12px}
 .pdone.sm{width:40px;height:40px;font-size:16px;flex:none}
+.sgr.vis .t b{color:#14532d}
 .alx{display:block;margin:-2px 0 8px auto;min-height:36px}
 .bll{background:#dbe8fb;color:#0b3a9e}
 .bi1,.bi2,.bi3{background:var(--line);color:var(--mut)}
@@ -744,7 +745,7 @@ function fixState(o){
     var dn0={};Object.keys(d.done||{}).forEach(function(k){var x=d.done[k];if(RIDES[k]&&x&&x.n>0){dn0[k]={n:Math.min(99,x.n|0),t:/^\d\d:\d\d$/.test(x.t)?x.t:''};if(x.w>0)dn0[k].w=Math.min(600,x.w|0)}});
     var fv={};Object.keys(d.fav||{}).forEach(function(k){if(RIDES[k]&&d.fav[k])fv[k]=1});
     var al={};Object.keys(d.al||{}).forEach(function(k){var m=d.al[k]|0;if(RIDES[k]&&m>0&&m<=180)al[k]=m});
-    var xs={};Object.keys(d.xs||{}).slice(0,40).forEach(function(k){var x=d.xs[k];if(x&&x.n&&/^\d\d:\d\d$/.test(x.t||'')){var kx=String(k).slice(0,90);xs[kx]={n:String(x.n).slice(0,80),t:x.t};if(/^\d\d:\d\d$/.test(x.e||'')&&x.e>x.t)xs[kx].e=x.e}});
+    var xs={};Object.keys(d.xs||{}).slice(0,40).forEach(function(k){var x=d.xs[k];if(x&&x.n&&/^\d\d:\d\d$/.test(x.t||'')){var kx=String(k).slice(0,90);xs[kx]={n:String(x.n).slice(0,80),t:x.t};if(/^\d\d:\d\d$/.test(x.e||'')&&x.e>x.t)xs[kx].e=x.e;if(x.d)xs[kx].d=1}});
     var ps=[];(Array.isArray(d.parks)?d.parks:[]).concat([d.park]).forEach(function(k){if(PK[k]&&ps.indexOf(k)<0)ps.push(k)});
     Object.keys(it).forEach(function(k){var q=RIDES[k].park;if(ps.indexOf(q)<0)ps.push(q)});
     return {id:d.id||uid(),park:ps[0],parks:ps,date:d.date||'',title:String(d.title||'').slice(0,60),items:it,done:dn0,fav:fv,al:al,xs:xs};
@@ -1034,7 +1035,7 @@ function alertsHtml(day){
   });
   if(isToday(day)&&n!==null)Object.keys(day.xs||{}).forEach(function(k){
     var x=day.xs[k],s=toMin(x.t);
-    if(s!==null&&s-n>=0&&s-n<=30)h+='\u0001<div class="al"><span>🎆 <b>'+esc(x.n)+'</b> empieza en <b>'+(s-n)+' min</b> ('+x.t+')</span></div>';
+    if(!x.d&&s!==null&&s-n>=0&&s-n<=30)h+='\u0001<div class="al"><span>🎆 <b>'+esc(x.n)+'</b> empieza en <b>'+(s-n)+' min</b> ('+x.t+')</span></div>';
   });
   EVTS.forEach(function(x){
     var r=RIDES[x.id];if(!r||dps(day).indexOf(r.park)<0)return;
@@ -1122,12 +1123,12 @@ function showsPlan(day){
   var xs=day.xs||{},ks=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   if(!ks.length)return '';
   return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">🎆 Shows y desfiles</h2>'+ks.map(function(k){
-    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+(xs[k].e?'–'+xs[k].e+' · dura ~'+(toMin(xs[k].e)-toMin(xs[k].t))+' min':'')+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
+    return '<div class="sgr'+(xs[k].d?' vis':'')+'"><div class="t"><b>'+esc(xs[k].n)+'</b>'+(xs[k].d?'<span class="b bd">✅ Visto</span>':'')+'<span class="sub">'+xs[k].t+(xs[k].e?'–'+xs[k].e+' · dura ~'+(toMin(xs[k].e)-toMin(xs[k].t))+' min':'')+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button><button class="pdone sm'+(xs[k].d?' on':'')+'" data-act="xdone" data-k="'+esc(k)+'" aria-pressed="'+(!!xs[k].d)+'" aria-label="'+(xs[k].d?'Desmarcar ':'Marcar como visto: ')+esc(xs[k].n)+'">✓</button></div>';
   }).join('')+'</div>';
 }
 function resumen(day){
   var ids=Object.keys(day.done||{}).filter(function(id){return RIDES[id]&&dn(day,id)>0});
-  if(!ids.length)return '';
+  if(!ids.length&&!Object.keys(day.xs||{}).some(function(k){return day.xs[k].d}))return '';
   var pas=0,ll=0,top=null,lw=null;
   ids.forEach(function(id){
     var x=day.done[id];pas+=x.n;
@@ -1137,12 +1138,13 @@ function resumen(day){
   });
   var fs=favStats(day,true),xs=day.xs||{},xk=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   var out='🌙 *Resumen del día*'+(day.title?' · '+day.title:'')+'\n'+parkNames(day)+(day.date?' · '+fmtDate(day.date):'')+'\n\n';
-  out+='🎢 Hicimos '+ids.length+' atracci'+(ids.length===1?'ón':'ones')+(pas>ids.length?' ('+pas+' subidas contando las repetidas)':'')+'\n';
+  if(ids.length)out+='🎢 Hicimos '+ids.length+' atracci'+(ids.length===1?'ón':'ones')+(pas>ids.length?' ('+pas+' subidas contando las repetidas)':'')+'\n';
   if(ll)out+='⚡ '+ll+' con Lightning Lane\n';
   if(top)out+='🔁 La que más repetimos: '+RIDES[top].name+' ×'+day.done[top].n+'\n';
   if(lw)out+='⏱ La fila más larga: '+RIDES[lw].name+' ('+day.done[lw].w+' min)\n';
   if(fs.t)out+='⭐ Imperdibles: '+fs.d+' de '+fs.t+'\n';
-  if(xk.length)out+='🎆 Shows: '+xk.map(function(k){return xs[k].n}).join(', ')+'\n';
+  var xv=xk.filter(function(k){return xs[k].d});
+  if(xv.length)out+='🎆 Shows que vimos: '+xv.map(function(k){return xs[k].n}).join(', ')+'\n';
   ids.sort(function(a,b){var ta=doneAt(day,a)||'99',tb=doneAt(day,b)||'99';return ta<tb?-1:ta>tb?1:0});
   out+='\n'+ids.map(function(id){return '✅ '+RIDES[id].name+(day.done[id].n>1?' ×'+day.done[id].n:'')}).join('\n');
   return out;
@@ -1359,7 +1361,7 @@ function pushPayload(){
       if(s-15>n)evs.push({at:at(s-15),title:'⚡ '+x.r.name+' en 15 min',body:'Tu Lightning Lane empieza a las '+x.it.time+'.',tag:'ll-'+x.r.id});
       if(s>n)evs.push({at:at(s),title:'⚡ '+x.r.name+': ya podés pasar',body:'Tu Lightning Lane está abierta'+(x.it.end?' hasta las '+x.it.end:'')+'.',tag:'ll-'+x.r.id});
     });
-    Object.keys(day.xs||{}).forEach(function(k){var x=day.xs[k],s=toMin(x.t);if(s!==null&&s-20>n)evs.push({at:at(s-20),title:'🎆 '+x.n+' en 20 min',body:'Empieza a las '+x.t+'.',tag:'sh-'+k.slice(0,40)})});
+    Object.keys(day.xs||{}).forEach(function(k){var x=day.xs[k],s=toMin(x.t);if(!x.d&&s!==null&&s-20>n)evs.push({at:at(s-20),title:'🎆 '+x.n+' en 20 min',body:'Empieza a las '+x.t+'.',tag:'sh-'+k.slice(0,40)})});
   }
   evs.sort(function(a,b){return a.at-b.at});
   return {alerts:alerts.slice(0,20),evs:evs.slice(0,20)};
@@ -1484,7 +1486,7 @@ function dayBody(day){
     if(n){tag+=' ✅'+(n>1?'×'+n:'');anyD=true}
     rows.push({k:x.it.time||'99:99',s:pre+other+x.r.name+tag});
   });
-  xk.forEach(function(k){rows.push({k:xs[k].t,s:xs[k].t+' – 🎆 '+xs[k].n})});
+  xk.forEach(function(k){rows.push({k:xs[k].t,s:xs[k].t+' – 🎆 '+xs[k].n+(xs[k].d?' ✅':'')})});
   rows.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0});
   out+=rows.map(function(r){return r.s}).join('\n');
   return {text:out.trim(),ll:ll,dn:anyD||ps.done>0};
@@ -1699,7 +1701,7 @@ function shareSheet(){
   (msg?'<a class="frow" href="'+waUrl(msg)+'" target="_blank" rel="noopener"><span><b>💬 Mandar el plan por WhatsApp</b><small>Un mensaje con las atracciones y los horarios</small></span><i aria-hidden="true">›</i></a>'+
   '<button class="frow" data-act="copy"><span><b>📋 Copiar el plan como texto</b><small>Para pegarlo donde quieras</small></span><i aria-hidden="true">›</i></button>':'<p class="fine">Cuando sumes atracciones a tu plan vas a poder mandarlo por WhatsApp.</p>')+
   (multi?'<button class="frow" data-act="copyall"><span><b>📋 Copiar todos los días</b><small>El plan completo del viaje</small></span><i aria-hidden="true">›</i></button>':'')+
-  (Object.keys(d.done||{}).length?'<button class="frow" data-act="resumen"><span><b>🌙 Resumen del día</b><small>Lo que hicieron hoy, para el grupo</small></span><i aria-hidden="true">›</i></button>':'')+
+  ((Object.keys(d.done||{}).length||Object.keys(d.xs||{}).some(function(k){return d.xs[k].d}))?'<button class="frow" data-act="resumen"><span><b>🌙 Resumen del día</b><small>Lo que hicieron hoy, para el grupo</small></span><i aria-hidden="true">›</i></button>':'')+
   '<div class="acts"><button class="btn ghost" data-act="mclose">Cerrar</button></div>');
 }
 function doneExtra(day){
@@ -1875,6 +1877,7 @@ document.addEventListener('click',function(e){
   else if(a==='altno'){ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}mHide();renderControls();renderBody()}
   else if(a==='shows'){U.shows=!U.shows;renderBody()}
   else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else{d.xs[xk]={n:el.dataset.n,t:el.dataset.t};if(/^\d\d:\d\d$/.test(el.dataset.e||''))d.xs[xk].e=el.dataset.e}save();renderBody()}
+  else if(a==='xdone'){var xd=d.xs&&d.xs[el.dataset.k];if(xd){if(xd.d)delete xd.d;else xd.d=1;save();renderBody();toast(xd.d?'✅ Visto: '+xd.n:'Desmarcado')}}
   else if(a==='xrm'){if(d.xs)delete d.xs[el.dataset.k];save();renderBody()}
   else if(a==='resumen'){var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
   else if(a==='pushon'){pushOn()}

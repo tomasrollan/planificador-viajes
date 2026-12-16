@@ -96,7 +96,7 @@ function shareSheet(){
   (msg?'<a class="frow" href="'+waUrl(msg)+'" target="_blank" rel="noopener"><span><b>💬 Mandar el plan por WhatsApp</b><small>Un mensaje con las atracciones y los horarios</small></span><i aria-hidden="true">›</i></a>'+
   '<button class="frow" data-act="copy"><span><b>📋 Copiar el plan como texto</b><small>Para pegarlo donde quieras</small></span><i aria-hidden="true">›</i></button>':'<p class="fine">Cuando sumes atracciones a tu plan vas a poder mandarlo por WhatsApp.</p>')+
   (multi?'<button class="frow" data-act="copyall"><span><b>📋 Copiar todos los días</b><small>El plan completo del viaje</small></span><i aria-hidden="true">›</i></button>':'')+
-  (Object.keys(d.done||{}).length?'<button class="frow" data-act="resumen"><span><b>🌙 Resumen del día</b><small>Lo que hicieron hoy, para el grupo</small></span><i aria-hidden="true">›</i></button>':'')+
+  ((Object.keys(d.done||{}).length||Object.keys(d.xs||{}).some(function(k){return d.xs[k].d}))?'<button class="frow" data-act="resumen"><span><b>🌙 Resumen del día</b><small>Lo que hicieron hoy, para el grupo</small></span><i aria-hidden="true">›</i></button>':'')+
   '<div class="acts"><button class="btn ghost" data-act="mclose">Cerrar</button></div>');
 }
 function doneExtra(day){
