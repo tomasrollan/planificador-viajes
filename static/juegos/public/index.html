@@ -92,6 +92,7 @@ input[type=search],input[type=text]{width:100%}
 .tsel select{padding:6px 8px;min-height:44px;font-weight:600;color:var(--ink)}
 .llb{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;min-height:44px}
 .llb.on{background:var(--gold);border-color:var(--gold);color:#2b1d00}
+.gob{border:1.5px solid var(--pri);color:var(--pri);background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
 .useb{border:1.5px solid var(--gold);background:none;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;min-height:44px}
 .lbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:10px;font-size:13px;color:var(--mut)}
 .lbar.err{background:var(--warn);color:var(--warnink);border-color:transparent}
@@ -148,6 +149,7 @@ details.info li{margin:4px 0}
   <section class="card" id="controls"></section>
   <div id="body"></div>
   <p class="foot">Herramienta no oficial, sin vínculo con Disney. Atracciones, categorías de Lightning Lane y cierres según guías públicas de 2026 (revisadas el 16/12/2026). Las esperas y ventanas en vivo vienen de themeparks.wiki y las fotos de Wikipedia. Todo cambia seguido: confirmá en la app oficial My Disney Experience antes de reservar.</p>
+  <p class="foot">Tu ubicación se usa solo en tu celu para calcular distancias: no se guarda ni se envía a ningún lado. Las distancias son en línea recta y los minutos a pie, estimados. «Cómo llegar» abre Google Maps, que adentro de los parques puede no ser exacto.</p>
 </main>
 <nav class="nav" id="tabs" aria-label="Secciones"></nav>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="tmsg"></span><button id="tact" data-act="undo" hidden>Deshacer</button></div>
@@ -437,6 +439,74 @@ function loadAllLive(){
     if(!(a&&a.tagName==='SELECT')){renderBody()}
   });
 }
+/* ---- Ubicación de las atracciones, "Cerca de mí" y "Cómo llegar" ---- */
+var LOC={},LK='pj_loc_v1',LOCT=0,POS=null,WID=null,GEO=false,LASTR=0;
+try{var lc=JSON.parse(localStorage.getItem(LK));if(lc&&lc.m&&lc.t){LOC=lc.m;LOCT=lc.t}}catch(e){}
+function parseLocs(pid,json){
+  var byKey={};
+  (json.children||[]).forEach(function(e){
+    var l=e&&e.location;
+    if(e.entityType==='ATTRACTION'&&l&&typeof l.latitude==='number'&&typeof l.longitude==='number')byKey[mkey(e.name)]=[l.latitude,l.longitude];
+  });
+  Object.keys(RIDES).forEach(function(id){
+    var r=RIDES[id];if(r.park!==pid)return;
+    var keys=[mkey(r.name)].concat((ALIAS[r.name]||[]).map(mkey)),pt=null;
+    for(var i=0;i<keys.length&&!pt;i++)pt=byKey[keys[i]];
+    if(pt)LOC[id]=pt;
+  });
+}
+function loadLocs(){
+  if(LOCT&&Date.now()-LOCT<30*864e5&&Object.keys(LOC).length>40)return Promise.resolve();
+  return Promise.all(Object.keys(API).map(function(pid){
+    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},15000);
+    return fetch('https://api.themeparks.wiki/v1/entity/'+API[pid]+'/children',{signal:ctl.signal}).then(function(r){
+      if(!r.ok)throw new Error('http '+r.status);return r.json();
+    }).then(function(j){parseLocs(pid,j);return 1}).catch(function(){return 0}).then(function(v){clearTimeout(to);return v});
+  })).then(function(ok){
+    if(ok.some(Boolean)&&Object.keys(LOC).length){LOCT=Date.now();try{localStorage.setItem(LK,JSON.stringify({t:LOCT,m:LOC}))}catch(e){}}
+    renderBody();
+  });
+}
+function dist(a,b){
+  var t=Math.PI/180,dA=(b[0]-a[0])*t,dO=(b[1]-a[1])*t;
+  var x=Math.sin(dA/2)*Math.sin(dA/2)+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dO/2)*Math.sin(dO/2);
+  return 12742000*Math.asin(Math.sqrt(x));
+}
+function distOf(r){var p=LOC[r.id];return (POS&&p)?dist(POS,p):null}
+function distTxt(r){
+  var m=distOf(r);if(m===null)return '';
+  if(m>3000)return '📍 a '+(m/1000).toFixed(m>20000?0:1).replace('.',',')+' km';
+  if(m<40)return '📍 estás al lado';
+  var mins=Math.max(1,Math.round(m*1.25/75));
+  return '📍 '+(m<950?'a '+(Math.round(m/10)*10)+' m':'a '+(m/1000).toFixed(1).replace('.',',')+' km')+' · ~'+mins+' min a pie';
+}
+function mapsUrl(r){var p=LOC[r.id];return p?'https://www.google.com/maps/dir/?api=1&destination='+p[0]+','+p[1]+'&travelmode=walking':''}
+function byNear(a,b){
+  var da=distOf(a),db=distOf(b);if(da===null)da=1e12;if(db===null)db=1e12;
+  if(da!==db)return da-db;return a.name<b.name?-1:1;
+}
+function geoStart(){
+  if(WID!=null||!navigator.geolocation)return;
+  try{WID=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:20000,timeout:25000})}catch(e){onPosErr(e)}
+}
+function geoStop(){if(WID!=null){try{navigator.geolocation.clearWatch(WID)}catch(e){}WID=null}}
+function onPos(p){
+  var first=!POS;POS=[p.coords.latitude,p.coords.longitude];
+  if(first){LASTR=Date.now();renderControls();renderBody();toast('Ubicación lista ✔');return}
+  var a=document.activeElement;
+  if(Date.now()-LASTR>15000&&!(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))){LASTR=Date.now();renderBody()}
+}
+function onPosErr(err){
+  GEO=false;geoStop();POS=null;if(U.sort==='near')U.sort='zone';
+  renderControls();renderBody();
+  toast(err&&err.code===1?'Sin permiso de ubicación. Activalo para este sitio en los ajustes del navegador.':'No pudimos ubicarte. Probá de nuevo con mejor señal o al aire libre.');
+}
+function nearToggle(){
+  if(!navigator.geolocation){toast('Este navegador no permite usar la ubicación');return}
+  if(GEO){GEO=false;geoStop();POS=null;if(U.sort==='near')U.sort='zone';renderControls();renderBody();return}
+  GEO=true;U.sort='near';renderControls();renderBody();toast('Buscando tu ubicación…');geoStart();
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden)geoStop();else if(GEO)geoStart()});
 function waitPill(r){
   var L=LIVE[r.park],x=L&&L.data&&L.data[r.id];if(!x)return '';
   if(x.status==='CLOSED')return '<span class="w wx">Cerrada ahora</span>';
@@ -617,7 +687,8 @@ function llBadge(r){return r.ll?'<span class="b b'+r.ll+'">'+LLN[r.ll]+'</span>'
 function ctl(r,it){
   var x=liveOf(r),win=(it.ll&&x&&x.ret&&x.ret.state==='AVAILABLE'&&x.ret.start)?'<button class="useb" data-act="usewin" data-id="'+r.id+'" data-t="'+x.ret.start+'">Usar ventana '+x.ret.start+'</button>':'';
   return '<div class="rctl"><label class="tsel"><span>🕘 Hora</span><select data-act="time" data-id="'+r.id+'" aria-label="Hora de '+esc(r.name)+' (hora de Orlando)">'+timeOpts(it.time)+'</select></label>'+
-  (r.ll?'<button class="llb'+(it.ll?' on':'')+'" data-act="llt" data-id="'+r.id+'" aria-pressed="'+(!!it.ll)+'">⚡ Lightning Lane'+(it.ll?' ✓':'')+'</button>':'')+win+'</div>';
+  (r.ll?'<button class="llb'+(it.ll?' on':'')+'" data-act="llt" data-id="'+r.id+'" aria-pressed="'+(!!it.ll)+'">⚡ Lightning Lane'+(it.ll?' ✓':'')+'</button>':'')+win+
+  (LOC[r.id]?'<a class="gob" href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Cómo llegar</a>':'')+'</div>';
 }
 function icoHtml(r){var t=TY[r.t];return '<span class="ico" data-rid="'+r.id+'" aria-hidden="true">'+(IMG[r.id]?'<img src="'+esc(IMG[r.id])+'" alt="" loading="lazy" referrerpolicy="no-referrer">':t[0])+'</span>'}
 function rideRow(r,day,showLand){
@@ -625,7 +696,7 @@ function rideRow(r,day,showLand){
   return '<div class="ride'+(sel?' sel':'')+(r.o.closed?' off':'')+'">'+
   '<button class="rhead" data-act="tog" data-id="'+r.id+'" aria-pressed="'+sel+'"'+(r.o.closed?' disabled':'')+'>'+
   icoHtml(r)+
-  '<span class="rtxt"><b>'+esc(r.name)+'</b><span class="sub">'+t[1]+(showLand?' · '+esc(r.land):'')+'</span><span class="tags">'+(r.o.closed?'<span class="b b0">Cerrada</span>':llBadge(r)+waitPill(r))+'</span></span>'+
+  '<span class="rtxt"><b>'+esc(r.name)+'</b><span class="sub">'+t[1]+(showLand?' · '+esc(r.land):'')+(distTxt(r)?' · '+distTxt(r):'')+'</span><span class="tags">'+(r.o.closed?'<span class="b b0">Cerrada</span>':llBadge(r)+waitPill(r))+'</span></span>'+
   '<span class="chk" aria-hidden="true">'+(sel?'✓':'+')+'</span></button>'+
   (r.o.note?'<p class="rnote">'+esc(r.o.note)+'</p>':'')+
   (li&&!r.o.closed?'<p class="rlive">'+esc(li)+'</p>':'')+
@@ -649,6 +720,7 @@ function renderControls(){
   if(U.view==='rides'){
     h+='<div class="row2"><input type="search" id="q" placeholder="Buscar atracción…" value="'+esc(U.q)+'" aria-label="Buscar atracción"></div>'+
     '<div class="filters" role="group" aria-label="Filtros">'+
+    '<button class="pill'+(U.sort==='near'?' on':'')+'" data-act="near" aria-pressed="'+(U.sort==='near')+'">📍 Cerca de mí</button>'+
     '<button class="pill'+(U.sort==='wait'?' on':'')+'" data-act="sort" aria-pressed="'+(U.sort==='wait')+'">↕ Menor espera primero</button>'+
     '<button class="pill'+(U.onlyLL?' on':'')+'" data-act="filt" data-k="onlyLL" aria-pressed="'+U.onlyLL+'">⚡ Con Lightning Lane</button>'+
     '<button class="pill'+(U.short?' on':'')+'" data-act="filt" data-k="short" aria-pressed="'+U.short+'">🟢 Espera corta</button>'+
@@ -674,6 +746,15 @@ function renderHint(){
 function renderRides(day){
   var p=PK[day.park],q=U.q.trim(),h=liveBar(p.id);
   if(p.notes.length)h+='<div class="pnote">'+p.notes.map(function(n){return '<p>• '+esc(n)+'</p>'}).join('')+'</div>';
+  if(U.sort==='near'){
+    var nr=[];p.lands.forEach(function(l){l.rides.forEach(function(r){if(passes(r))nr.push(r)})});
+    nr.sort(byNear);
+    if(!Object.keys(LOC).length)h+='<div class="lbar">Todavía no tenemos las ubicaciones de las atracciones (se cargan con internet).</div>';
+    else if(!POS)h+='<div class="lbar">Buscando tu ubicación… Si te pide permiso, tocá «Permitir».</div>';
+    else{var nd=distOf(nr[0]);if(nd!==null&&nd>3000)h+='<div class="lbar err">Parece que no estás en el parque: estás a unos '+Math.round(nd/1000)+' km. Las distancias son desde donde estás ahora.</div>'}
+    if(!nr.length)return h+'<div class="empty">No hay atracciones con ese filtro.</div>'+infoBlock();
+    return h+'<section class="land"><div class="lhead" style="cursor:default"><span>De más cerca a más lejos</span><small>'+nr.length+'</small></div><div class="lbody">'+nr.map(function(r){return rideRow(r,day,true)}).join('')+'</div></section>'+infoBlock();
+  }
   if(U.sort==='wait'){
     var all=[];p.lands.forEach(function(l){l.rides.forEach(function(r){if(passes(r))all.push(r)})});
     all.sort(byWait);
@@ -703,7 +784,7 @@ function infoBlock(){
 function planCard(x){
   var r=x.r,it=x.it;
   return '<div class="pc">'+icoHtml(r)+
-  '<div class="pb"><span class="pt">'+(it.time||'Sin hora')+'</span><b>'+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+'</small> '+(it.ll?'<span class="b b'+r.ll+'">⚡ '+LLM[r.ll]+'</span>':'')+waitPill(r)+'</div>'+
+  '<div class="pb"><span class="pt">'+(it.time||'Sin hora')+'</span><b>'+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(distTxt(r)?' · '+distTxt(r):'')+'</small> '+(it.ll?'<span class="b b'+r.ll+'">⚡ '+LLM[r.ll]+'</span>':'')+waitPill(r)+'</div>'+
   '<button class="x" data-act="rmitem" data-id="'+r.id+'" aria-label="Quitar '+esc(r.name)+'">✕</button>'+ctl(r,it)+'</div>';
 }
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -737,7 +818,7 @@ function renderPlan(day){
   '<p class="fine">'+(e.have?'Estimado con las esperas de ahora (con Lightning Lane contamos ~5 min). '+(e.unk?'Sin dato en '+e.unk+'. ':'')+'Cambian durante el día.':'Cuando carguen las esperas en vivo vas a ver el tiempo estimado de filas.')+'</p>'+
   '<input type="text" id="ptitle" maxlength="60" placeholder="Nombre del plan (opcional), ej: Familia Pérez" value="'+esc(day.title||'')+'" aria-label="Nombre del plan"></div>'+
   (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
-  '<p class="fine" style="margin:0 2px 8px">Ordenado por hora · las horas son de Orlando.</p>'+
+  '<p class="fine" style="margin:0 2px 8px">Ordenado por hora · las horas son de Orlando.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancia a cada una</button>':'')+'</p>'+
   '<div>'+L.map(planCard).join('')+'</div>'+
   '<h3>Mensaje para WhatsApp</h3><pre class="msg" id="msg">'+esc(msg)+'</pre>'+
   '<div class="acts">'+(canShare?'<button class="btn wa" data-act="share">Compartir</button>':'<button class="btn wa" data-act="copy">Copiar para WhatsApp</button>')+
@@ -817,6 +898,7 @@ document.addEventListener('click',function(e){
     var t=document.getElementById('land-'+pk.id+'-'+i);if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});
   }
   else if(a==='filt'){U[el.dataset.k]=!U[el.dataset.k];renderControls();renderBody()}
+  else if(a==='near'){nearToggle()}
   else if(a==='sort'){U.sort=U.sort==='wait'?'zone':'wait';renderControls();renderBody()}
   else if(a==='rmitem'){removeItem(d,el.dataset.id)}
   else if(a==='copy'){copyText(dayMsg(d))}
@@ -872,6 +954,7 @@ if(!hasItems(S)){idbGet(function(v){
   if(o&&hasItems(o)&&!hasItems(S)){S=o;save();renderAll();toast('Recuperamos tu plan guardado ✔')}
 })}
 loadAllLive();
+loadLocs();
 setInterval(function(){if(!document.hidden)loadAllLive()},300000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){var L=LIVE[cur().park];if(!L||Date.now()-L.ts>120000)loadAllLive()}});
 loadImages();
