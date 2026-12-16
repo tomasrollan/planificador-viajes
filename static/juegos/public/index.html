@@ -1384,9 +1384,11 @@ function warnings(day){
   var w=[],L=planList(day);
   var multi=L.filter(function(x){return x.it.ll&&(x.r.ll===1||x.r.ll===2||x.r.ll===4)});
   var t1=multi.slice(0,3).filter(function(x){return x.r.ll===1}).length;
+  /* Las reglas de las 3 reservas anticipadas dejan de correr cuando ya usaste un Lightning Lane ese día */
+  var usada=multi.some(function(x){return dn(day,x.r.id)>0});
   var f3=multi.filter(function(x){return x.it.time}).slice(0,3);
-  if(!Object.keys(day.done||{}).length&&f3.some(function(x){return x.r.park!==f3[0].r.park}))w.push('Por adelantado solo se pueden reservar 3 Multi Pass y tienen que ser del mismo parque. Las del otro parque se sacan en el día, después de usar la primera.');
-  if(t1>1)w.push('Entre las 3 primeras reservas de Multi Pass (las que se hacen por adelantado) solo se puede elegir 1 de Tier 1. Marcaste '+t1+'.');
+  if(!usada&&f3.some(function(x){return x.r.park!==f3[0].r.park}))w.push('Por adelantado solo se pueden reservar 3 Multi Pass y tienen que ser del mismo parque. Las del otro parque se sacan en el día, después de usar la primera.');
+  if(!usada&&t1>1)w.push('Entre las 3 primeras reservas de Multi Pass (las que se hacen por adelantado) solo se puede elegir 1 de Tier 1. Marcaste '+t1+'. Después de usar la primera ya podés elegir cualquiera.');
   var sp=L.filter(function(x){return x.it.ll&&x.r.ll===3}).length;
   if(sp>2)w.push('Por día se pueden comprar como máximo 2 Single Pass. Marcaste '+sp+'.');
   var byT={},Lp=L.filter(function(x){return !dn(day,x.r.id)});
