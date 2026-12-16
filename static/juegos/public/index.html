@@ -149,6 +149,11 @@ body{overflow-x:clip}
 .bi3{background:#f6d3cf;color:#8a1c12}
 .bll3{background:var(--pri2);color:#fff}
 .nowc .acts{margin-top:8px}
+.nowc .sgr{flex-wrap:wrap;gap:6px}
+.nowc .sgr .t{flex:1 1 100%}
+.nowc .sgr .mini{flex:1 1 auto;justify-content:center;text-align:center}
+html{overflow-x:clip}
+.card,.pc,.ride{max-width:100%}
 .icw{position:relative;flex:none;display:block}
 .okm{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;background:var(--wa);color:#fff;font-size:14px;font-weight:800;font-style:normal;display:grid;place-items:center;border:2px solid var(--card)}
 .ride.dn{border-color:#9fd8b2;background:#f1fbf4}
@@ -1618,7 +1623,8 @@ function shareSheet(){
   var d=cur(),msg=dayMsg(d),multi=S.days.filter(function(x){return count(x)>0}).length>1;
   U.modal='share';
   capShow('<h2>Compartir</h2>'+
-  '<button class="frow" data-act="sala2"><span><b>👥 En vivo con mi grupo</b><small>Recomendado: todos ven y editan el mismo plan al instante</small></span><i aria-hidden="true">›</i></button>'+
+  (SY?'<button class="frow on" data-act="sala2"><span><b>👥 Plan en vivo · '+SY.code+'</b><small>'+esc(othersTxt())+' Tocá para invitar a alguien más.</small></span><i aria-hidden="true">›</i></button>'
+     :'<button class="frow" data-act="sala2"><span><b>👥 En vivo con mi grupo</b><small>Recomendado: todos ven y editan el mismo plan al instante</small></span><i aria-hidden="true">›</i></button>')+
   (msg?'<a class="frow" href="'+waUrl(msg)+'" target="_blank" rel="noopener"><span><b>💬 Mandar el plan por WhatsApp</b><small>Un mensaje con las atracciones y los horarios</small></span><i aria-hidden="true">›</i></a>'+
   '<button class="frow" data-act="copy"><span><b>📋 Copiar el plan como texto</b><small>Para pegarlo donde quieras</small></span><i aria-hidden="true">›</i></button>':'<p class="fine">Cuando sumes atracciones a tu plan vas a poder mandarlo por WhatsApp.</p>')+
   (multi?'<button class="frow" data-act="copyall"><span><b>📋 Copiar todos los días</b><small>El plan completo del viaje</small></span><i aria-hidden="true">›</i></button>':'')+
@@ -1802,7 +1808,7 @@ document.addEventListener('click',function(e){
   else if(a==='pushoff'){pushOff()}
   else if(a==='pushno'){PUSHASK=true;try{localStorage.setItem('pj_pushask_v1','1')}catch(e){}renderAlerts()}
   else if(a==='capgo'){mHide();CAPAPP=false;var cg=document.getElementById('capfile');cg.value='';cg.click()}
-  else if(a==='sala'){if(SY)salaModal();else shareSheet()}
+  else if(a==='sala'){shareSheet()}
   else if(a==='synew'){syCreate()}
   else if(a==='syjoin'){syJoin((document.getElementById('syin')||{}).value)}
   else if(a==='syjoinok'){var jc=SYS.pendJoin;SYS.pendJoin='';mHide();syJoin(jc)}
