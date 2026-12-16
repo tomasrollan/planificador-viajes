@@ -857,17 +857,15 @@ function cands(day,excl){
   return out;
 }
 function rank(a,b){
+  /* la de menos espera (sumando la caminata) primero; a igualdad, tus imperdibles y lo de tu plan */
   var pa=(a.fav?2:0)+(a.inPlan?1:0),pb=(b.fav?2:0)+(b.inPlan?1:0);
-  var ta=(pa&&a.wait<=45)?0:1,tb=(pb&&b.wait<=45)?0:1;
-  if(ta!==tb)return ta-tb;
-  if(ta===0&&pa!==pb)return pb-pa;
-  return a.score-b.score||(a.r.name<b.r.name?-1:1);
+  return a.score-b.score||pb-pa||(a.r.name<b.r.name?-1:1);
 }
 function whatNow(day){
   var L=LIVE[day.park],wins=llWins(day);
   var open=wins.filter(function(w){return w.st==='open'}).sort(function(a,b){return a.d-b.d})[0];
   var soon=wins.filter(function(w){return w.st==='soon'}).sort(function(a,b){return a.d-b.d})[0];
-  var excl={};wins.forEach(function(w){if(w.st!=='late')excl[w.r.id]=1});
+  var excl={};planList(day).forEach(function(x){if(x.it.ll)excl[x.r.id]=1});
   if(open)return {kind:'go',w:open};
   var hop=(soon&&soon.r.park!==day.park)?45:0;
   if(soon&&soon.d<=15+hop)return {kind:'head',w:soon,hop:hop};
@@ -888,7 +886,7 @@ function candRow(c,day){
   return '<div class="sgr"><div class="t"><b>'+(c.fav?'★ ':'')+esc(c.r.name)+'</b><span class="sub">'+waitPill(c.r)+(c.walk!=null?' 📍 ~'+c.walk+' min a pie':'')+(c.inPlan?' · en tu plan':'')+'</span></div>'+
   goBtn(c.r)+'<button class="mini" data-act="done" data-id="'+c.r.id+'">✓ Hecha</button></div>';
 }
-function whyTxt(c){return c.fav?'es una de tus imperdibles':(c.inPlan?'está en tu plan':'es la de menos espera'+(POS?' sumando la caminata':''))}
+function whyTxt(c){return 'es la de menos espera'+(POS?' sumando la caminata':'')+(c.fav?' y es una de tus imperdibles':(c.inPlan?' y está en tu plan':''))}
 function nowHtml(day){
   var x=whatNow(day),L=LIVE[day.park],w=x.w;
   var h='<section class="card nowc"><h2 class="h2">🧭 ¿Qué hago ahora?</h2>';
@@ -1854,6 +1852,11 @@ function capAnalyzeAll(results){
     var g=groups[key],day=null,c;
     if(g.date)day=S.days.filter(function(d){return d.date===g.date})[0]||null;
     else{c=cur();if(dps(c).indexOf(g.park)>=0&&!used[c.id])day=c}
+    if(!day){
+      var bestD=null,bestN=0;
+      S.days.forEach(function(d){if(used[d.id])return;var k=0;Object.keys(g.items).forEach(function(id){var ex=d.items[id];if(ex&&(!g.items[id].time||!ex.time||ex.time===g.items[id].time))k++});if(k>bestN){bestN=k;bestD=d}});
+      if(bestD){day=bestD;g.moved=true}
+    }
     if(!day){c=cur();if(count1(c)===0&&!c.date&&!c.title&&!used[c.id])day=c}
     if(day)used[day.id]=1;
     var add=[],chg=[];
@@ -1863,7 +1866,8 @@ function capAnalyzeAll(results){
       var tDiff=i.time&&i.time!==ex.time,lDiff=i.ll&&!ex.ll,eDiff=!!(i.time&&i.end&&!tDiff&&i.end!==(ex.end||''));
       if(tDiff||lDiff||eDiff)chg.push({id:id,from:ex.time||'',to:i.time||ex.time||'',toEnd:i.end||'',llNew:lDiff,ll:i.ll,eOnly:eDiff&&!tDiff&&!lDiff});
     });
-    return {key:key,park:g.park,date:g.date,day:day,add:add,chg:chg};
+    var same=Object.keys(g.items).filter(function(id){return day&&day.items[id]}).length-chg.length;
+    return {key:key,park:g.park,date:(g.moved&&day&&day.date)?day.date:g.date,day:day,add:add,chg:chg,same:Math.max(0,same)};
   });
   return {groups:out,ign:ign,total:total,n:results.length,errs:[]};
 }
@@ -1896,6 +1900,7 @@ function capRender(a){
   a.groups.forEach(function(g,gi){
     var gps=[g.park];g.add.concat(g.chg).forEach(function(i){var q=RIDES[i.id].park;if(gps.indexOf(q)<0)gps.push(q)});
     h+='<div class="csec" style="font-size:14px">'+gps.map(function(k){return PK[k].emoji+' '+esc(PK[k].name)}).join(' + ')+(g.date?' · '+fmtDate(g.date):(g.day&&g.day.date?' · se suma al día '+fmtDate(g.day.date):(g.day?' · se suma al día abierto':'')))+(g.day?'':' · día nuevo')+'</div>';
+    if(g.same)h+='<p class="fine" style="margin:4px 0 0">✔ '+g.same+' ya '+(g.same===1?'estaba':'estaban')+' en tu plan con el mismo horario: no se '+(g.same===1?'toca':'tocan')+'.</p>';
     if(g.add.length)h+='<div class="csec">Atracciones nuevas</div>'+g.add.map(function(i,n){
       var r=RIDES[i.id],k=g.key+'|add|'+i.id;
       return '<label class="ci"><input type="checkbox" data-cap="1" data-k="'+esc(k)+'" data-g="'+gi+'" data-t="add" data-i="'+n+'"'+(CAPOFF[k]?'':' checked')+'><span><b>'+esc(r.name)+'</b><small>'+(i.time?i.time+(i.end?' a '+i.end:''):'Sin hora')+(i.ll?' · ⚡ Lightning Lane':'')+'</small></span></label>';
