@@ -1046,6 +1046,11 @@ function altModal(){
   '<p class="fine">Alturas mínimas de la página oficial de Disney (revisadas el 16/12/2026). En la entrada de cada atracción miden: confirmá ahí.</p><div class="acts"><button class="btn" data-act="altok">Aplicar</button>'+(ALT?'<button class="btn ghost" data-act="altno">Quitar filtro</button>':'')+'<button class="btn ghost" data-act="mclose">Cancelar</button></div>');
 }
 var SHOWS={};
+/* Duración de los shows con horario. La fuente de horarios no la trae (el fin viene igual al inicio), así que va en esta tabla:
+   Disney (planDisney y la ficha del desfile) y guías para Starlight y Friendship Faire. Revisada el 16/12/2026. */
+var SDUR=[['happily ever after',18],['festival of fantasy',12],['starlight',12],['friendship faire',23],['dapper dans',20],['let the magic begin',5],['fantasmic',29],['unfairly ever after',18]];
+function showDur(nm){var k=String(nm).toLowerCase();for(var i=0;i<SDUR.length;i++){if(k.indexOf(SDUR[i][0])>=0)return SDUR[i][1]}return 0}
+function isParade(nm){return /parade|starlight|cavalcade/i.test(nm)}
 function parseShows(pid,json){
   var td=todayOrl(),out=[];
   (json.liveData||[]).forEach(function(e){
@@ -1061,6 +1066,7 @@ function parseShows(pid,json){
       var a=Date.parse(st),b=Date.parse(s.endTime||''),m=Math.round((b-a)/60000);
       if(m>=3&&m<=120){en[t]=hhmm(s.endTime);if(!du)du=m}
     });
+    if(!du)du=showDur(nm);
     if(ts.length)out.push({n:nm.slice(0,80),k:slug(nm).slice(0,60),ts:ts.sort(),en:en,du:du});
   });
   out.sort(function(a,b){return a.ts[0]<b.ts[0]?-1:a.ts[0]>b.ts[0]?1:(a.n<b.n?-1:1)});
@@ -1086,9 +1092,9 @@ function showsHtml(day){
       var chips=s.ts.map(function(t){
         var k=s.k+'@'+t,on=!!xs[k],past=n!==null&&toMin(t)<n-10;
         if(past&&!on)return '';
-        return '<button class="tchip'+(on?' on':'')+'" data-act="xtog" data-k="'+esc(k)+'" data-n="'+esc(s.n)+'" data-t="'+t+'" data-e="'+(s.en[t]||'')+'" aria-pressed="'+on+'">'+t+(on?' ✓':'')+'</button>';
+        return '<button class="tchip'+(on?' on':'')+'" data-act="xtog" data-k="'+esc(k)+'" data-n="'+esc(s.n)+'" data-t="'+t+'" data-e="'+(s.en[t]||(s.du&&toMin(t)+s.du<1440?mm2t(toMin(t)+s.du):''))+'" aria-pressed="'+on+'">'+t+(on?' ✓':'')+'</button>';
       }).join('');
-      return chips?'<div class="shw"><b>'+esc(s.n)+'</b>'+(s.du?'<span class="sub">Show · dura ~'+s.du+' min</span>':'')+showWhere(day.park,s.k)+'<div>'+chips+'</div></div>':'';
+      return chips?'<div class="shw"><b>'+esc(s.n)+'</b>'+(s.du?'<span class="sub">'+(isParade(s.n)?'Desfile · tarda ~'+s.du+' min en pasar':'Show · dura ~'+s.du+' min')+'</span>':'')+showWhere(day.park,s.k)+'<div>'+chips+'</div></div>':'';
     }).join('')+'</div>';
   }
   return h+'</section>';

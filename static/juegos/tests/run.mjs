@@ -50,7 +50,7 @@ const RESP = '```json\n{"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"Space
 // ---------- App en jsdom ----------
 const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
   .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } } }))
-  .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00', endTime: HOY + 'T' + tt(N + 78) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
+  .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00', endTime: HOY + 'T' + tt(N + 60) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
 function abrir(ls = {}, { env = null, leer = null, hash = '' } = {}) {
   return new Promise((res) => {
     const errs = [];
