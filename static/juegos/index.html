@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificador de juegos · Disney World (prueba con fotos y esperas en vivo)</title>
+<meta name="claude:search" content="Organizador de atracciones de los cuatro parques de Walt Disney World. Se elige el parque y la zona, se marca cada atracción con su hora y si va con Lightning Lane, y queda un plan ordenado que se copia como mensaje de WhatsApp. Azul y dorado, pensado para el celular. También: itinerario de parques, planner de rides.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#14233b;--mut:#5a6a82;--pri:#005da6;--pri2:#002a66;--gold:#e0a82e;--line:#dce4ef;--soft:#eaf2fb;--wa:#1a8f4a;--warn:#fff3d6;--warnink:#6b4a00;--ok:#e6f5ea}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#13213a;--ink:#e9eff9;--mut:#9fb2cf;--pri:#2b86d6;--line:#26395b;--soft:#1a2c4d;--warn:#3a2e10;--warnink:#f2d78a;--ok:#16301f}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.brand b{font-family:Montserrat,Inter,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--pri);display:grid;place-items:center;color:#fff;font-size:20px}
+.brand b{display:block;font-size:15px;font-weight:800;line-height:1.1}
+.brand span{font-size:12px;color:var(--mut)}
+.banner{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:20px 16px 14px}
+.banner h1{margin:0 0 4px;font-size:21px;font-weight:800;line-height:1.2}
+.banner p{margin:0 0 12px;font-size:14px;opacity:.9}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.chip{flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;min-height:40px}
+.chip.on{background:#fff;color:var(--pri2);border-color:#fff}
+.chip.add{border-style:dashed}
+main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.parks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.park{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 8px;font-weight:600;font-size:13px;min-height:46px;text-align:center}
+.park.on{border-color:var(--pri);background:var(--soft);color:var(--pri)}
+@media(prefers-color-scheme:dark){.park.on{color:#bfe0ff}}
+.row2{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.row2 label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+input[type=date],input[type=search],select{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;min-height:42px}
+input[type=search]{width:100%}
+.lnk{background:none;border:none;color:var(--mut);text-decoration:underline;font-size:13px;margin-left:auto;min-height:40px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:5px;border-radius:14px;margin-bottom:12px}
+.tab{border:none;background:none;border-radius:10px;padding:10px;font-weight:700;min-height:44px;color:var(--mut)}
+.tab.on{background:var(--card);color:var(--pri);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media(prefers-color-scheme:dark){.tab.on{color:#bfe0ff}}
+.filters{display:flex;gap:8px;margin-top:10px}
+.pill{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:38px}
+.pill.on{background:var(--gold);border-color:var(--gold);color:#2b1d00}
+.pnote{background:var(--warn);color:var(--warnink);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.pnote p{margin:2px 0}
+.land{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.lhead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;padding:14px;font-family:Montserrat,sans-serif;font-weight:800;font-size:15px;text-align:left;min-height:50px}
+.lhead small{font-family:Inter,sans-serif;font-weight:600;color:var(--mut);font-size:12px}
+.lhead .cnt{background:var(--pri);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
+.lbody{padding:0 10px 10px}
+.ride{border:1.5px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
+.ride.sel{border-color:var(--pri);background:var(--soft)}
+.ride.off{opacity:.55}
+.rhead{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:10px;text-align:left;min-height:56px}
+.ico{font-size:22px;width:52px;height:52px;border-radius:12px;background:var(--soft);display:grid;place-items:center;overflow:hidden;flex:none}
+.ico img{width:100%;height:100%;object-fit:cover;display:block}
+.rtxt{flex:1;min-width:0;display:block}
+.rtxt b{display:block;font-weight:600;line-height:1.25}
+.rtxt small{color:var(--mut);font-size:12px;margin-right:6px}
+.chk{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:800;color:var(--pri)}
+.ride.sel .chk{background:var(--pri);border-color:var(--pri);color:#fff}
+.b{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;vertical-align:middle}
+.b1{background:var(--gold);color:#2b1d00}
+.b2{background:#cfe3f8;color:#00396e}
+.b4{background:#cfe3f8;color:#00396e}
+.b3{background:var(--pri2);color:#ffd87a}
+.b0{background:var(--line);color:var(--mut)}
+@media(prefers-color-scheme:dark){.b2,.b4{background:#25466f;color:#d6eaff}}
+.rnote{margin:0;padding:0 12px 10px 74px;font-size:12px;color:var(--warnink)}
+.rlive{margin:0;padding:0 12px 8px 74px;font-size:12px;color:var(--mut)}
+.rctl{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:0 12px 12px 74px}
+.rctl label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.rctl select{padding:7px 8px;min-height:40px}
+.llc input{width:22px;height:22px;accent-color:var(--pri)}
+.nll{font-size:12px;color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:28px 10px}
+.warn{background:var(--warn);color:var(--warnink);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.warn ul{margin:6px 0 0;padding-left:18px}
+.pc{display:grid;grid-template-columns:62px 1fr 36px;gap:4px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.pt{font-family:Montserrat,sans-serif;font-weight:800;font-size:15px;color:var(--pri);text-align:center}
+@media(prefers-color-scheme:dark){.pt{color:#8cc6ff}}
+.pb b{display:block;font-weight:600;line-height:1.25}
+.pb small{color:var(--mut);font-size:12px}
+.x{border:none;background:none;font-size:18px;color:var(--mut);min-height:40px}
+.pc .rctl{grid-column:1/-1;padding:4px 0 0}
+h3{font-size:14px;margin:18px 0 8px}
+.msg{white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px;font:13.5px/1.5 Inter,sans-serif;margin:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:none;border-radius:12px;padding:12px 16px;font-weight:700;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.wa{background:var(--wa);color:#fff;flex:1 1 200px}
+.btn.ghost{background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+details.info{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:6px;font-size:14px}
+details.info summary{font-weight:700;cursor:pointer;min-height:32px}
+details.info li{margin:4px 0}
+.foot{font-size:12px;color:var(--mut);margin:14px 4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pri2);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:20;max-width:90vw}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:30;padding:16px}
+.mbox{background:var(--card);border-radius:16px;padding:16px;width:min(560px,100%)}
+.mbox textarea{width:100%;height:240px;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.w{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;vertical-align:middle;margin-left:4px}
+.wg{background:#d4efdb;color:#14532d}.wy{background:#fde9c4;color:#7a4b00}.wr{background:#fbd5d1;color:#8a1c12}.wx{background:var(--line);color:var(--mut)}
+@media(prefers-color-scheme:dark){.wg{background:#1d4a2c;color:#c9f2d4}.wy{background:#5a4210;color:#ffe3a8}.wr{background:#612622;color:#ffd0cb}}
+.lbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:13px;color:var(--mut)}
+.lbar.err{background:var(--warn);color:var(--warnink);border-color:transparent}
+.lbar button{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;font-weight:600;min-height:36px;white-space:nowrap}
+.useb{border:1.5px solid var(--gold);background:none;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;min-height:36px}
+.pc .ico{width:44px;height:44px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">✦</div>
+  <div class="brand"><b>Planificador de juegos</b><span>Walt Disney World · prueba con esperas en vivo</span></div>
+</header>
+<section class="banner">
+  <h1>Armá tu día en los parques</h1>
+  <p>Elegí el parque, las atracciones y la hora. Te queda el plan listo para mandar por WhatsApp.</p>
+  <div class="days" id="daybar" role="tablist" aria-label="Días del viaje"></div>
+</section>
+<main>
+  <section class="card" id="controls"></section>
+  <div class="tabs" id="tabs"></div>
+  <div id="body"></div>
+  <p class="foot">Herramienta no oficial, sin vínculo con Disney. Atracciones, categorías de Lightning Lane y cierres según guías públicas de 2026 (revisadas el 16/12/2026). Todo cambia seguido: confirmá en la app oficial My Disney Experience antes de reservar.</p>
+</main>
+<div class="toast" id="toast" hidden role="status"></div>
+<div class="modal" id="modal" hidden>
+  <div class="mbox">
+    <p><b>Copiá el texto a mano</b> (mantené apretado y elegí Copiar):</p>
+    <textarea id="mtext" readonly></textarea>
+    <div class="acts"><button class="btn ghost" data-act="closem">Cerrar</button></div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var TY={c:['🎢','Montaña rusa'],t:['🔥','Emoción fuerte'],d:['🚋','Recorrido temático'],b:['🚣','Paseo en bote'],s:['🎭','Show'],f:['🎠','Familiar'],m:['🚀','Simulador'],w:['🥾','Recorrido a pie'],k:['🤝','Personajes'],r:['🚂','Tren'],a:['🦁','Safari']};
+var LLN={1:'Multi Pass · Tier 1',2:'Multi Pass · Tier 2',3:'Single Pass (se paga aparte)',4:'Multi Pass'};
+var LLM={1:'LL Multi Pass T1',2:'LL Multi Pass T2',3:'LL Single Pass',4:'LL Multi Pass'};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
+function slug(s){return norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+
+/* ll: 0 sin Lightning Lane · 1 Multi Pass Tier 1 · 2 Multi Pass Tier 2 · 3 Single Pass · 4 Multi Pass sin tiers */
+var PARKS=[
+{id:'mk',name:'Magic Kingdom',emoji:'🏰',notes:[
+ 'Pirates of the Caribbean cierra por refurbishment extenso desde el 11/01/2027 (último día: 10/01/2027).',
+ "Walt Disney's Carousel of Progress está cerrado; reabriría a fines de la primavera de 2027."],
+ lands:[
+ {n:'Main Street, U.S.A.',r:[
+  ['Walt Disney World Railroad','r',0,{note:'Opera en modo shuttle; la estación de Frontierland está cerrada.'}],
+  ['Main Street Vehicles','f',0,{note:'Solo por la mañana.'}]]},
+ {n:'Adventureland',r:[
+  ['Jungle Cruise','b',1],
+  ['Pirates of the Caribbean','d',2,{from:'2027-01-11',note:'Cierra por refurbishment desde el 11/01/2027.'}],
+  ['The Magic Carpets of Aladdin','f',1],
+  ["Walt Disney's Enchanted Tiki Room",'s',0],
+  ['Swiss Family Treehouse','w',0]]},
+ {n:'Frontierland',r:[
+  ['Big Thunder Mountain Railroad','c',1],
+  ["Tiana's Bayou Adventure",'b',1,{note:'Verificá el estado: una guía la marca en refurbishment con reapertura el 18/12/2026.'}],
+  ['Country Bear Musical Jamboree','s',0]]},
+ {n:'Liberty Square',r:[
+  ['Haunted Mansion','d',2],
+  ['The Hall of Presidents','s',0]]},
+ {n:'Fantasyland',r:[
+  ["Peter Pan's Flight",'d',1],
+  ['Seven Dwarfs Mine Train','c',3],
+  ["it's a small world",'b',2],
+  ['Dumbo the Flying Elephant','f',2],
+  ['Mad Tea Party','f',2],
+  ["Mickey's PhilharMagic",'s',2],
+  ['The Barnstormer','c',2],
+  ['The Many Adventures of Winnie the Pooh','d',2],
+  ['Under the Sea - Journey of The Little Mermaid','d',2],
+  ['Prince Charming Regal Carrousel','f',0],
+  ['Enchanted Tales with Belle','s',0]]},
+ {n:'Tomorrowland',r:[
+  ['Space Mountain','c',1],
+  ['TRON Lightcycle / Run','c',3],
+  ["Buzz Lightyear's Space Ranger Spin",'d',2],
+  ['Monsters, Inc. Laugh Floor','s',2],
+  ['Tomorrowland Speedway','f',2],
+  ['Astro Orbiter','f',0],
+  ['Tomorrowland Transit Authority PeopleMover','f',0],
+  ["Walt Disney's Carousel of Progress",'s',0,{closed:true,note:'Cerrado por renovación (reabriría a fines de la primavera de 2027).'}]]}
+ ]},
+{id:'ep',name:'EPCOT',emoji:'🌐',notes:[
+ 'Soarin\' puede estar funcionando como "Soarin\' Across America" según la versión en cartel.',
+ 'La cantidad de atracciones con Multi Pass varía según la guía (11 a 13): confirmá en la app oficial.'],
+ lands:[
+ {n:'World Celebration',r:[
+  ['Spaceship Earth','d',2],
+  ['Disney & Pixar Short Film Festival','s',2],
+  ['Journey Into Imagination with Figment','d',2],
+  ['Meet Mickey and Friends','k',0]]},
+ {n:'World Discovery',r:[
+  ['Guardians of the Galaxy: Cosmic Rewind','c',3],
+  ['Test Track','t',1],
+  ['Mission: SPACE','m',2]]},
+ {n:'World Nature',r:[
+  ["Soarin' Around the World",'m',2],
+  ['Living with the Land','b',2],
+  ['The Seas with Nemo & Friends','d',2],
+  ['Turtle Talk with Crush','s',2],
+  ['Journey of Water, Inspired by Moana','w',0],
+  ['Awesome Planet','s',0]]},
+ {n:'World Showcase',r:[
+  ['Frozen Ever After','b',1,{note:'Noruega.'}],
+  ["Remy's Ratatouille Adventure",'d',1,{note:'Francia.'}],
+  ['Gran Fiesta Tour Starring The Three Caballeros','b',0,{note:'México.'}],
+  ['Meet Anna and Elsa at the Royal Sommerhus','k',0,{note:'Noruega.'}],
+  ['Beauty and the Beast Sing-Along','s',0,{note:'Francia.'}],
+  ['Reflections of China','s',0],
+  ['The American Adventure','s',0],
+  ['Canada Far and Wide','s',0]]}
+ ]},
+{id:'hs',name:'Hollywood Studios',emoji:'🎬',notes:[
+ 'Monstropolis (la nueva zona de Monsters, Inc.) todavía no abrió: se inaugura por etapas desde 2027.'],
+ lands:[
+ {n:'Hollywood Boulevard',r:[
+  ["Mickey & Minnie's Runaway Railway",'d',1]]},
+ {n:'Sunset Boulevard',r:[
+  ["Rock 'n' Roller Coaster Starring The Muppets",'c',1],
+  ['The Twilight Zone Tower of Terror','t',2],
+  ['Beauty and the Beast - Live on Stage','s',2],
+  ['Fantasmic!','s',0],
+  ['Disney Villains: Unfairly Ever After','s',0]]},
+ {n:'Echo Lake',r:[
+  ['Star Tours - The Adventure Continues','m',2],
+  ['Indiana Jones Epic Stunt Spectacular!','s',2],
+  ['For the First Time in Forever: A Frozen Sing-Along Celebration','s',2],
+  ['Vacation Fun (Mickey Shorts Theater)','s',0]]},
+ {n:"Star Wars: Galaxy's Edge",r:[
+  ['Star Wars: Rise of the Resistance','d',3],
+  ['Millennium Falcon: Smugglers Run','m',1]]},
+ {n:'Toy Story Land',r:[
+  ['Slinky Dog Dash','c',1],
+  ['Toy Story Mania!','d',2],
+  ['Alien Swirling Saucers','f',2]]},
+ {n:'Animation Courtyard',r:[
+  ['The Little Mermaid - A Musical Adventure','s',2],
+  ['Disney Jr. Mickey Mouse Clubhouse Live!','s',2],
+  ['Walt Disney Presents','s',0],
+  ['The Magic of Disney Animation','s',0]]}
+ ]},
+{id:'ak',name:'Animal Kingdom',emoji:'🦁',notes:[
+ 'Animal Kingdom no tiene Tier 1 / Tier 2 por ahora: el Multi Pass es uno solo.',
+ 'Dinoland U.S.A. cerró (DINOSAUR cerró el 02/02/2026). Pueblo Esperanza, la zona nueva, abre en 2027.'],
+ lands:[
+ {n:'Discovery Island',r:[
+  ['Zootopia: Better Zoogether!','s',4,{note:'Dentro del Tree of Life.'}],
+  ['Discovery Island Trails','w',0],
+  ['Adventurers Outpost (Mickey y Minnie)','k',0]]},
+ {n:'Africa',r:[
+  ['Kilimanjaro Safaris','a',4,{note:'Suele cerrar más temprano que el resto del parque.'}],
+  ['Festival of the Lion King','s',4],
+  ['Gorilla Falls Exploration Trail','w',0],
+  ['Wildlife Express Train','r',0]]},
+ {n:'Asia',r:[
+  ['Expedition Everest - Legend of the Forbidden Mountain','c',4],
+  ['Kali River Rapids','b',4],
+  ['Finding Nemo: The Big Blue... and Beyond!','s',4],
+  ['Feathered Friends in Flight!','s',4],
+  ['Maharajah Jungle Trek','w',0]]},
+ {n:'Pandora - The World of Avatar',r:[
+  ['Avatar Flight of Passage','m',3],
+  ["Na'vi River Journey",'b',4]]},
+ {n:'Conservation Station',r:[
+  ["Bluey's Wild World at Conservation Station",'f',0,{note:'Nuevo (mayo 2026). Sin dato confirmado de Lightning Lane.'}],
+  ['The Animation Experience at Conservation Station','s',0]]}
+ ]}
+];
+
+var RIDES={},PK={};
+PARKS.forEach(function(p){
+  PK[p.id]=p;
+  p.lands.forEach(function(l){
+    l.rides=l.r.map(function(a){
+      var id=p.id+'__'+slug(a[0]);
+      return RIDES[id]={id:id,name:a[0],t:a[1],ll:a[2],o:a[3]||{},park:p.id,land:l.n};
+    });
+  });
+});
+
+var TIMES=[];
+for(var h=7;h<=23;h++){[0,15,30,45].forEach(function(m){TIMES.push((h<10?'0':'')+h+':'+(m<10?'0':'')+m)})}
+function timeOpts(sel){
+  var list=TIMES.slice();
+  if(sel&&list.indexOf(sel)<0){list.push(sel);list.sort()}
+  return '<option value="">Sin hora</option>'+list.map(function(t){return '<option value="'+t+'"'+(t===sel?' selected':'')+'>'+t+'</option>'}).join('');
+}
+
+/* ===== Esperas en vivo (themeparks.wiki) y fotos (Wikipedia) ===== */
+var API={mk:'75ea578a-adc8-4116-a54d-dccb60765ef9',ep:'47f90d2c-e191-4239-a466-5892ef59a88b',hs:'288747d1-8b4f-4a64-867e-ea7c9b27bad8',ak:'1c84a229-8862-4648-9c71-378ddd2c7693'};
+var ALIAS={
+ 'Jungle Cruise':['Jingle Cruise'],
+ "Soarin' Around the World":["Soarin' Across America"],
+ 'Living with the Land':['Living with the Land – Glimmering Greenhouses'],
+ 'Star Tours - The Adventure Continues':['Star Tours – The Adventures Continue'],
+ 'Canada Far and Wide':['Canada Far and Wide in Circle-Vision 360'],
+ 'Walt Disney World Railroad':['Walt Disney World Railroad - Main Street, U.S.A.'],
+ 'Vacation Fun (Mickey Shorts Theater)':['Vacation Fun - An Original Animated Short with Mickey & Minnie']
+};
+var WPT={
+ 'Jungle Cruise':['Jungle Cruise (attraction)','Jungle Cruise'],
+ 'Pirates of the Caribbean':['Pirates of the Caribbean (attraction)'],
+ 'The Magic Carpets of Aladdin':['The Magic Carpets of Aladdin'],
+ 'Big Thunder Mountain Railroad':['Big Thunder Mountain Railroad'],
+ "Tiana's Bayou Adventure":["Tiana's Bayou Adventure"],
+ 'Haunted Mansion':['Haunted Mansion'],
+ "Peter Pan's Flight":["Peter Pan's Flight"],
+ 'Seven Dwarfs Mine Train':['Seven Dwarfs Mine Train'],
+ "it's a small world":["It's a Small World"],
+ 'Dumbo the Flying Elephant':['Dumbo the Flying Elephant'],
+ 'Mad Tea Party':['Mad Tea Party'],
+ "Mickey's PhilharMagic":["Mickey's PhilharMagic"],
+ 'The Barnstormer':['The Barnstormer'],
+ 'The Many Adventures of Winnie the Pooh':['The Many Adventures of Winnie the Pooh (attraction)','The Many Adventures of Winnie the Pooh'],
+ 'Under the Sea - Journey of The Little Mermaid':['Under the Sea – Journey of The Little Mermaid','Under the Sea: Journey of the Little Mermaid'],
+ 'Space Mountain':['Space Mountain (Magic Kingdom)'],
+ 'TRON Lightcycle / Run':['Tron Lightcycle / Run'],
+ "Buzz Lightyear's Space Ranger Spin":["Buzz Lightyear's Space Ranger Spin"],
+ 'Monsters, Inc. Laugh Floor':['Monsters, Inc. Laugh Floor'],
+ 'Tomorrowland Speedway':['Tomorrowland Speedway'],
+ 'Astro Orbiter':['Astro Orbiter'],
+ 'Tomorrowland Transit Authority PeopleMover':['Tomorrowland Transit Authority PeopleMover'],
+ "Walt Disney's Carousel of Progress":["Walt Disney's Carousel of Progress"],
+ "Walt Disney's Enchanted Tiki Room":["Walt Disney's Enchanted Tiki Room"],
+ 'The Hall of Presidents':['The Hall of Presidents'],
+ 'Country Bear Musical Jamboree':['Country Bear Jamboree'],
+ 'Walt Disney World Railroad':['Walt Disney World Railroad'],
+ 'Swiss Family Treehouse':['Swiss Family Treehouse'],
+ 'Prince Charming Regal Carrousel':['Prince Charming Regal Carrousel'],
+ 'Spaceship Earth':['Spaceship Earth (Epcot)','Spaceship Earth'],
+ 'Disney & Pixar Short Film Festival':['Disney and Pixar Short Film Festival'],
+ 'Journey Into Imagination with Figment':['Journey into Imagination with Figment'],
+ 'Guardians of the Galaxy: Cosmic Rewind':['Guardians of the Galaxy: Cosmic Rewind'],
+ 'Test Track':['Test Track'],
+ 'Mission: SPACE':['Mission: Space'],
+ "Soarin' Around the World":["Soarin' Around the World","Soarin'"],
+ 'Living with the Land':['Living with the Land'],
+ 'The Seas with Nemo & Friends':['The Seas with Nemo & Friends'],
+ 'Turtle Talk with Crush':['Turtle Talk with Crush'],
+ 'Journey of Water, Inspired by Moana':['Journey of Water, Inspired by Moana'],
+ 'Frozen Ever After':['Frozen Ever After'],
+ "Remy's Ratatouille Adventure":["Remy's Ratatouille Adventure"],
+ 'Gran Fiesta Tour Starring The Three Caballeros':['Gran Fiesta Tour Starring The Three Caballeros'],
+ 'The American Adventure':['The American Adventure'],
+ "Mickey & Minnie's Runaway Railway":["Mickey & Minnie's Runaway Railway"],
+ "Rock 'n' Roller Coaster Starring The Muppets":["Rock 'n' Roller Coaster Starring The Muppets","Rock 'n' Roller Coaster Starring Aerosmith"],
+ 'The Twilight Zone Tower of Terror':['The Twilight Zone Tower of Terror'],
+ 'Star Tours - The Adventure Continues':['Star Tours – The Adventures Continue','Star Tours'],
+ 'Indiana Jones Epic Stunt Spectacular!':['Indiana Jones Epic Stunt Spectacular'],
+ 'Fantasmic!':['Fantasmic!'],
+ 'Star Wars: Rise of the Resistance':['Star Wars: Rise of the Resistance'],
+ 'Millennium Falcon: Smugglers Run':['Millennium Falcon: Smugglers Run'],
+ 'Slinky Dog Dash':['Slinky Dog Dash'],
+ 'Toy Story Mania!':['Toy Story Midway Mania!'],
+ 'Alien Swirling Saucers':['Alien Swirling Saucers'],
+ 'Beauty and the Beast - Live on Stage':['Beauty and the Beast – Live on Stage'],
+ 'Zootopia: Better Zoogether!':['Zootopia: Better Zoogether!'],
+ 'Kilimanjaro Safaris':['Kilimanjaro Safaris'],
+ 'Festival of the Lion King':['Festival of the Lion King'],
+ 'Expedition Everest - Legend of the Forbidden Mountain':['Expedition Everest'],
+ 'Kali River Rapids':['Kali River Rapids'],
+ 'Finding Nemo: The Big Blue... and Beyond!':['Finding Nemo: The Big Blue... and Beyond!'],
+ 'Feathered Friends in Flight!':['Feathered Friends in Flight!'],
+ 'Avatar Flight of Passage':['Avatar Flight of Passage','Pandora – The World of Avatar'],
+ "Na'vi River Journey":["Na'vi River Journey"]
+};
+function mkey(s){return String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/&/g,' and ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'').replace(/^the/,'')}
+var LIVE={},IMG={},IMGSTAT={ok:0,total:0,done:false};
+function hhmm(iso){var m=iso&&String(iso).match(/T(\d\d:\d\d)/);return m?m[1]:''}
+function parseLive(pid,json){
+  var byKey={};
+  (json.liveData||[]).forEach(function(e){if(e.entityType==='ATTRACTION')byKey[mkey(e.name)]=e});
+  var out={};
+  Object.keys(RIDES).forEach(function(id){
+    var r=RIDES[id];if(r.park!==pid)return;
+    var keys=[mkey(r.name)].concat((ALIAS[r.name]||[]).map(mkey)),e=null;
+    for(var i=0;i<keys.length&&!e;i++)e=byKey[keys[i]];
+    if(!e)return;
+    var q=e.queue||{},st=q.STANDBY,rt=q.RETURN_TIME,pd=q.PAID_RETURN_TIME;
+    out[id]={status:e.status||'',wait:(st&&typeof st.waitTime==='number')?st.waitTime:null,
+      ret:rt?{state:rt.state,start:hhmm(rt.returnStart),end:hhmm(rt.returnEnd)}:null,
+      paid:pd?{state:pd.state,price:(pd.price&&(pd.price.formatted||(pd.price.amount!=null?'$'+(pd.price.amount/100).toFixed(2):'')))||'',start:hhmm(pd.returnStart),end:hhmm(pd.returnEnd)}:null};
+  });
+  return out;
+}
+function loadLive(pid){
+  var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},15000);
+  return fetch('https://api.themeparks.wiki/v1/entity/'+API[pid]+'/live',{signal:ctl.signal}).then(function(r){
+    if(!r.ok)throw new Error('http '+r.status);return r.json();
+  }).then(function(j){
+    LIVE[pid]={ts:Date.now(),data:parseLive(pid,j),err:false};
+  }).catch(function(){
+    LIVE[pid]={ts:LIVE[pid]&&LIVE[pid].ts||0,data:LIVE[pid]&&LIVE[pid].data||null,err:true};
+  }).then(function(){clearTimeout(to)});
+}
+function loadAllLive(){
+  return Promise.all(Object.keys(API).map(loadLive)).then(function(){
+    var a=document.activeElement;
+    if(!(a&&a.tagName==='SELECT')){renderBody()}
+  });
+}
+function waitPill(r){
+  var L=LIVE[r.park],x=L&&L.data&&L.data[r.id];if(!x)return '';
+  if(x.status==='CLOSED')return '<span class="w wx">Cerrada ahora</span>';
+  if(x.status==='DOWN')return '<span class="w wr">Con falla</span>';
+  if(x.status==='REFURBISHMENT')return '<span class="w wx">Refurbishment</span>';
+  if(x.wait==null)return '';
+  var c=x.wait<=20?'wg':(x.wait<=45?'wy':'wr');
+  return '<span class="w '+c+'">⏱ '+x.wait+' min</span>';
+}
+function liveInfo(r){
+  var L=LIVE[r.park],x=L&&L.data&&L.data[r.id];if(!x)return '';
+  var p=[];
+  if(x.ret&&x.ret.state==='AVAILABLE'&&x.ret.start)p.push('⚡ Próxima ventana: '+x.ret.start+(x.ret.end?'–'+x.ret.end:'')+' (hora Orlando)');
+  if(x.paid&&x.paid.state==='AVAILABLE')p.push('Single Pass '+x.paid.price+(x.paid.start?' · ventana '+x.paid.start:''));
+  return p.join(' · ');
+}
+function liveBar(pid){
+  var L=LIVE[pid];
+  if(!L)return '<div class="lbar"><span>⏱ Cargando esperas en vivo…</span></div>';
+  if(L.err&&!L.data)return '<div class="lbar err"><span>No pude traer las esperas (sin internet o el servicio no responde).</span><button data-act="reload">Reintentar</button></div>';
+  var m=Math.round((Date.now()-L.ts)/60000);
+  return '<div class="lbar"><span>⏱ Esperas en vivo · '+(m<1?'recién actualizado':'hace '+m+' min')+(L.err?' · no pude refrescar':'')+'</span><button data-act="reload">Actualizar</button></div>';
+}
+function applyImg(id,url){
+  IMG[id]=url;
+  var els=document.querySelectorAll('[data-rid="'+id+'"]');
+  for(var i=0;i<els.length;i++){els[i].innerHTML='<img src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">'}
+}
+function loadImages(){
+  var cache=null;
+  try{cache=JSON.parse(localStorage.getItem('pj_img_v2'))}catch(e){}
+  if(cache&&cache.t&&Date.now()-cache.t<6048e5&&cache.m){
+    Object.keys(cache.m).forEach(function(id){if(RIDES[id])IMG[id]=cache.m[id]});
+    IMGSTAT.ok=Object.keys(IMG).length;IMGSTAT.done=true;return Promise.resolve();
+  }
+  var wanted=[];
+  Object.keys(RIDES).forEach(function(id){var c=WPT[RIDES[id].name];if(c)wanted.push({id:id,c:c})});
+  IMGSTAT.total=wanted.length;
+  var titles=[];wanted.forEach(function(w){w.c.forEach(function(t){if(titles.indexOf(t)<0)titles.push(t)})});
+  var chunks=[];for(var i=0;i<titles.length;i+=20)chunks.push(titles.slice(i,i+20));
+  var thumbs={};
+  return chunks.reduce(function(pr,ch){
+    return pr.then(function(){
+      var u='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=240&titles='+encodeURIComponent(ch.join('|'));
+      return fetch(u).then(function(r){return r.json()}).then(function(j){
+        var q=j.query||{},norm={},red={},pages={};
+        (q.normalized||[]).forEach(function(n){norm[n.from]=n.to});
+        (q.redirects||[]).forEach(function(n){red[n.from]=n.to});
+        Object.keys(q.pages||{}).forEach(function(k){var pg=q.pages[k];if(pg.title)pages[pg.title]=pg});
+        ch.forEach(function(t){var n=norm[t]||t;n=red[n]||n;var pg=pages[n];if(pg&&pg.thumbnail&&pg.thumbnail.source)thumbs[t]=pg.thumbnail.source});
+      }).catch(function(){});
+    });
+  },Promise.resolve()).then(function(){
+    var m={};
+    wanted.forEach(function(w){for(var i=0;i<w.c.length;i++){if(thumbs[w.c[i]]){m[w.id]=thumbs[w.c[i]];break}}});
+    Object.keys(m).forEach(function(id){applyImg(id,m[id])});
+    IMGSTAT.ok=Object.keys(m).length;IMGSTAT.done=true;
+    if(IMGSTAT.ok){try{localStorage.setItem('pj_img_v2',JSON.stringify({t:Date.now(),m:m}))}catch(e){}}
+  });
+}
+
+function fmtDate(iso){
+  if(!iso)return '';
+  var p=iso.split('-').map(Number);
+  var dt=new Date(p[0],p[1]-1,p[2]);
+  var wd=['dom','lun','mar','mié','jue','vie','sáb'][dt.getDay()];
+  return wd+' '+String(p[2]).padStart(2,'0')+'/'+String(p[1]).padStart(2,'0');
+}
+function uid(){return 'd'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function newDay(park,date){return {id:uid(),park:park,date:date||'',items:{}}}
+
+var KEY='pj_disney_v1';
+var S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!Array.isArray(S.days)||!S.days.length){S={days:[newDay('mk')],cur:null}}
+S.days=S.days.filter(function(d){return d&&PK[d.park]}).map(function(d){
+  var it={};Object.keys(d.items||{}).forEach(function(k){if(RIDES[k])it[k]={time:d.items[k].time||'',ll:!!d.items[k].ll&&RIDES[k].ll>0}});
+  return {id:d.id||uid(),park:d.park,date:d.date||'',items:it};
+});
+if(!S.days.length)S.days=[newDay('mk')];
+if(!S.days.some(function(d){return d.id===S.cur}))S.cur=S.days[0].id;
+var U={view:'rides',q:'',onlyLL:false,open:{}};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function cur(){return S.days.filter(function(d){return d.id===S.cur})[0]||S.days[0]}
+
+function planList(day){
+  return Object.keys(day.items).map(function(id){return {r:RIDES[id],it:day.items[id]}}).filter(function(x){return x.r}).sort(function(a,b){
+    var ta=a.it.time||'99:99',tb=b.it.time||'99:99';
+    if(ta!==tb)return ta<tb?-1:1;
+    return a.r.name<b.r.name?-1:1;
+  });
+}
+function count(day){return Object.keys(day.items).filter(function(k){return RIDES[k]}).length}
+
+function warnings(day){
+  var w=[],L=planList(day);
+  var multi=L.filter(function(x){return x.it.ll&&(x.r.ll===1||x.r.ll===2||x.r.ll===4)});
+  var t1=multi.slice(0,3).filter(function(x){return x.r.ll===1}).length;
+  if(t1>1)w.push('Entre las 3 primeras reservas de Multi Pass (las que se hacen por adelantado) solo se puede elegir 1 de Tier 1. Marcaste '+t1+'.');
+  var sp=L.filter(function(x){return x.it.ll&&x.r.ll===3}).length;
+  if(sp>2)w.push('Por día se pueden comprar como máximo 2 Single Pass. Marcaste '+sp+'.');
+  var byT={};
+  L.forEach(function(x){if(x.it.time){(byT[x.it.time]=byT[x.it.time]||[]).push(x.r.name)}});
+  Object.keys(byT).sort().forEach(function(t){if(byT[t].length>1)w.push('A las '+t+' tenés '+byT[t].length+' cosas a la vez: '+byT[t].join(', ')+'.')});
+  L.forEach(function(x){
+    if(x.r.o.from&&day.date&&day.date>=x.r.o.from)w.push(x.r.name+': '+x.r.o.note);
+  });
+  return w;
+}
+function dayBody(day){
+  var L=planList(day);
+  if(!L.length)return {text:'',ll:false};
+  var p=PK[day.park],ll=false;
+  var out=p.emoji+' *'+p.name+'*'+(day.date?' · '+fmtDate(day.date):'')+'\n';
+  L.forEach(function(x){
+    var pre=x.it.time?x.it.time+' – ':'• ';
+    var other=x.r.park!==day.park?PK[x.r.park].emoji+' ':'';
+    var tag='';
+    if(x.it.ll){tag=' ⚡ '+LLM[x.r.ll];ll=true}
+    out+=pre+other+x.r.name+tag+'\n';
+  });
+  return {text:out.trim(),ll:ll};
+}
+function dayMsg(day){var b=dayBody(day);return b.text?b.text+(b.ll?'\n\n⚡ = Lightning Lane':''):''}
+function allMsg(){
+  var parts=[],ll=false;
+  S.days.forEach(function(d){var b=dayBody(d);if(b.text){parts.push(b.text);if(b.ll)ll=true}});
+  return parts.length?parts.join('\n\n')+(ll?'\n\n⚡ = Lightning Lane':''):'';
+}
+
+function llBadge(r){return r.ll?'<span class="b b'+r.ll+'">'+LLN[r.ll]+'</span>':''}
+function ctl(r,it){
+  var L=LIVE[r.park],x=L&&L.data&&L.data[r.id],win=(it.ll&&x&&x.ret&&x.ret.state==='AVAILABLE'&&x.ret.start)?'<button class="useb" data-act="usewin" data-id="'+r.id+'" data-t="'+x.ret.start+'">⚡ Usar '+x.ret.start+'</button>':'';
+  return '<div class="rctl"><label>Hora <select data-act="time" data-id="'+r.id+'" aria-label="Hora de '+esc(r.name)+'">'+timeOpts(it.time)+'</select></label>'+
+  (r.ll?'<label class="llc"><input type="checkbox" data-act="ll" data-id="'+r.id+'"'+(it.ll?' checked':'')+'><span>⚡ Con Lightning Lane</span></label>'+win:'<span class="nll">Sin Lightning Lane: se entra por la fila normal</span>')+'</div>';
+}
+function rideRow(r,day){
+  var it=day.items[r.id],sel=!!it,t=TY[r.t];
+  return '<div class="ride'+(sel?' sel':'')+(r.o.closed?' off':'')+'">'+
+  '<button class="rhead" data-act="tog" data-id="'+r.id+'" aria-pressed="'+sel+'"'+(r.o.closed?' disabled':'')+'>'+
+  '<span class="ico" data-rid="'+r.id+'" aria-hidden="true">'+(IMG[r.id]?'<img src="'+esc(IMG[r.id])+'" alt="" loading="lazy" referrerpolicy="no-referrer">':t[0])+'</span>'+
+  '<span class="rtxt"><b>'+esc(r.name)+'</b><small>'+t[1]+'</small>'+(r.o.closed?'<span class="b b0">Cerrada</span>':llBadge(r)+waitPill(r))+'</span>'+
+  '<span class="chk" aria-hidden="true">'+(sel?'✓':'+')+'</span></button>'+
+  (r.o.note?'<p class="rnote">'+esc(r.o.note)+'</p>':'')+
+  (liveInfo(r)&&!r.o.closed?'<p class="rlive">'+esc(liveInfo(r))+'</p>':'')+
+  (sel?ctl(r,it):'')+'</div>';
+}
+
+function renderDaybar(){
+  var h=S.days.map(function(d,i){
+    var lab='Día '+(i+1)+' · '+PK[d.park].emoji+(d.date?' '+fmtDate(d.date):'');
+    return '<button class="chip'+(d.id===S.cur?' on':'')+'" role="tab" aria-selected="'+(d.id===S.cur)+'" data-act="day" data-day="'+d.id+'">'+lab+'</button>';
+  }).join('');
+  document.getElementById('daybar').innerHTML=h+'<button class="chip add" data-act="addday">+ Día</button>';
+}
+function renderControls(){
+  var d=cur();
+  var h='<div class="parks" role="group" aria-label="Parque">'+PARKS.map(function(p){
+    return '<button class="park'+(p.id===d.park?' on':'')+'" data-act="park" data-park="'+p.id+'" aria-pressed="'+(p.id===d.park)+'">'+p.emoji+' '+p.name+'</button>';
+  }).join('')+'</div>'+
+  '<div class="row2"><label>Fecha <input type="date" id="date" value="'+esc(d.date)+'"></label>'+
+  '<button class="lnk" data-act="rmday">'+(S.days.length>1?'Quitar este día':'Vaciar el día')+'</button></div>';
+  if(U.view==='rides'){
+    h+='<div class="row2"><input type="search" id="q" placeholder="Buscar atracción…" value="'+esc(U.q)+'" aria-label="Buscar atracción"></div>'+
+    '<div class="filters"><button class="pill'+(U.onlyLL?' on':'')+'" data-act="onlyll" aria-pressed="'+U.onlyLL+'">⚡ Solo con Lightning Lane</button></div>';
+  }
+  document.getElementById('controls').innerHTML=h;
+}
+function renderTabs(){
+  var n=count(cur());
+  document.getElementById('tabs').innerHTML=
+  '<button class="tab'+(U.view==='rides'?' on':'')+'" data-act="tab" data-v="rides">Atracciones</button>'+
+  '<button class="tab'+(U.view==='plan'?' on':'')+'" data-act="tab" data-v="plan">Mi plan ('+n+')</button>';
+}
+function renderRides(day){
+  var p=PK[day.park],q=norm(U.q.trim()),h=liveBar(day.park);
+  if(p.notes.length)h+='<div class="pnote">'+p.notes.map(function(n){return '<p>• '+esc(n)+'</p>'}).join('')+'</div>';
+  var any=false;
+  p.lands.forEach(function(l){
+    var rs=l.rides.filter(function(r){return (!q||norm(r.name).indexOf(q)>-1)&&(!U.onlyLL||r.ll>0)});
+    if(!rs.length)return;
+    any=true;
+    var key=p.id+'|'+l.n,open=!!U.open[key]||!!q;
+    var sel=l.rides.filter(function(r){return day.items[r.id]}).length;
+    h+='<section class="land"><button class="lhead" data-act="land" data-key="'+esc(key)+'" aria-expanded="'+open+'"><span>'+esc(l.n)+(sel?'<span class="cnt">'+sel+'</span>':'')+'</span><small>'+rs.length+' · '+(open?'ocultar':'ver')+'</small></button>'+
+    (open?'<div class="lbody">'+rs.map(function(r){return rideRow(r,day)}).join('')+'</div>':'')+'</section>';
+  });
+  if(!any)h+='<div class="empty">No hay atracciones con ese filtro.</div>';
+  h+='<details class="info"><summary>Cómo funciona Lightning Lane</summary><ul>'+
+  '<li><b>Multi Pass:</b> hasta 3 reservas anticipadas con ventana de horario. En Magic Kingdom, EPCOT y Hollywood Studios solo 1 de las 3 puede ser de Tier 1. Después podés sumar más el mismo día.</li>'+
+  '<li><b>Single Pass:</b> se compra aparte para las atracciones más pedidas (Seven Dwarfs, TRON, Cosmic Rewind, Rise of the Resistance, Flight of Passage). Máximo 2 por día.</li>'+
+  '<li><b>Premier Pass:</b> entrada a todas las Lightning Lane de un parque, sin horario.</li>'+
+  '<li>La hora que pongas acá es la que vos querés ir (o el inicio de tu ventana). Las ventanas y esperas en vivo vienen de un servicio público (themeparks.wiki) y usan la hora de Orlando; la reserva real se hace en la app oficial.</li>'+
+  '<li>Fotos de Wikipedia / Wikimedia Commons, cada una con su licencia. Es una prueba interna: para producción se usarían las del proveedor oficial.</li></ul></details>';
+  return h;
+}
+function planCard(x){
+  var r=x.r,it=x.it;
+  return '<div class="pc"><div class="pt">'+(it.time||'—')+'</div>'+
+  '<div class="pb"><b>'+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+'</small> '+(it.ll?'<span class="b b'+r.ll+'">⚡ '+LLM[r.ll]+'</span>':'')+waitPill(r)+'</div>'+
+  '<button class="x" data-act="rmitem" data-id="'+r.id+'" aria-label="Quitar '+esc(r.name)+'">✕</button>'+ctl(r,it)+'</div>';
+}
+function renderPlan(day){
+  var L=planList(day);
+  if(!L.length)return '<div class="empty">Todavía no elegiste nada para este día.<br>Andá a <b>Atracciones</b> y tocá las que quieras hacer.</div>';
+  var w=warnings(day),msg=dayMsg(day),withItems=S.days.filter(function(d){return count(d)>0}).length;
+  return (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
+  '<div>'+L.map(planCard).join('')+'</div>'+
+  '<h3>Mensaje para WhatsApp</h3><pre class="msg">'+esc(msg)+'</pre>'+
+  '<div class="acts"><button class="btn wa" data-act="copy">Copiar para WhatsApp</button>'+
+  '<a class="btn ghost" href="https://wa.me/?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">Abrir WhatsApp</a>'+
+  (withItems>1?'<button class="btn ghost" data-act="copyall">Copiar todos los días</button>':'')+'</div>';
+}
+function renderBody(){
+  var d=cur();
+  document.getElementById('body').innerHTML=U.view==='rides'?renderRides(d):renderPlan(d);
+}
+function renderAll(){renderDaybar();renderControls();renderTabs();renderBody()}
+
+var tt=null;
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},2600)}
+function showModal(t){var m=document.getElementById('modal'),x=document.getElementById('mtext');x.value=t;m.hidden=false;x.focus();x.select()}
+function copyText(t){
+  if(!t){toast('Todavía no hay nada en el plan');return}
+  var ok=function(){toast('Copiado. Pegalo en WhatsApp ✔')};
+  try{navigator.clipboard.writeText(t).then(ok,function(){showModal(t)})}catch(e){showModal(t)}
+}
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');
+  if(!el||el.tagName==='SELECT'||el.tagName==='INPUT')return;
+  var a=el.dataset.act,d=cur();
+  if(a==='tog'){
+    var id=el.dataset.id;
+    if(d.items[id])delete d.items[id];else d.items[id]={time:'',ll:false};
+    save();renderBody();renderTabs();renderDaybar();
+  }else if(a==='park'){d.park=el.dataset.park;save();renderAll()}
+  else if(a==='day'){S.cur=el.dataset.day;save();renderAll()}
+  else if(a==='addday'){
+    var nd=newDay(d.park,'');
+    if(d.date){var p=d.date.split('-').map(Number),x=new Date(p[0],p[1]-1,p[2]+1);nd.date=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+    S.days.push(nd);S.cur=nd.id;save();U.view='rides';renderAll();
+  }else if(a==='rmday'){
+    if(S.days.length>1){S.days=S.days.filter(function(x){return x.id!==d.id});S.cur=S.days[0].id}else{d.items={}}
+    save();renderAll();
+  }else if(a==='tab'){U.view=el.dataset.v;renderControls();renderTabs();renderBody();window.scrollTo(0,0)}
+  else if(a==='land'){var k=el.dataset.key;U.open[k]=!U.open[k];renderBody()}
+  else if(a==='onlyll'){U.onlyLL=!U.onlyLL;renderControls();renderBody()}
+  else if(a==='rmitem'){delete d.items[el.dataset.id];save();renderBody();renderTabs();renderDaybar()}
+  else if(a==='copy'){copyText(dayMsg(d))}
+  else if(a==='copyall'){copyText(allMsg())}
+  else if(a==='closem'){document.getElementById('modal').hidden=true}
+  else if(a==='reload'){delete LIVE[d.park];renderBody();loadLive(d.park).then(function(){renderBody()})}
+  else if(a==='usewin'){if(d.items[el.dataset.id]){d.items[el.dataset.id].time=el.dataset.t;save();renderBody()}}
+});
+document.addEventListener('change',function(e){
+  var el=e.target,a=el.dataset&&el.dataset.act,d=cur();
+  if(el.id==='date'){d.date=el.value;save();renderDaybar();return}
+  if(a==='time'&&d.items[el.dataset.id]){d.items[el.dataset.id].time=el.value;save();renderBody()}
+  else if(a==='ll'&&d.items[el.dataset.id]){d.items[el.dataset.id].ll=el.checked;save();renderBody()}
+});
+document.addEventListener('input',function(e){
+  if(e.target.id==='q'){U.q=e.target.value;renderBody()}
+});
+renderAll();
+loadAllLive();
+setInterval(function(){if(!document.hidden)loadAllLive()},300000);
+loadImages();
+})();
+</script>
+</body>
+</html>
