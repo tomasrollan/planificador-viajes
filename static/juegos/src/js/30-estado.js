@@ -33,6 +33,25 @@ S=fixState(S)||{days:[newDay('mk')],cur:null};
 S.cur=S.days.some(function(d){return d.id===S.cur})?S.cur:S.days[0].id;
 function hasItems(o){return !!o&&o.days.some(function(d){return Object.keys(d.items).length>0})}
 var U={view:'plan',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false,pk:{},kind:''};
+/* Al refrescar la página se vuelve a la misma pantalla, con el mismo orden y a la misma altura (dura mientras la app siga abierta) */
+var UIY=0;
+(function(){try{
+  var o=JSON.parse(sessionStorage.getItem('pj_ui_v1'));
+  if(!o||Date.now()-o.t>30*60000)return;
+  if(o.v==='rides'||o.v==='plan')U.view=o.v;
+  if(['rec','wait','waitmax','zone','near'].indexOf(o.so)>=0)U.sort=o.so;
+  U.shows=!!o.sh;U.kind=(o.k==='ride'||o.k==='show')?o.k:'';
+  ['hideDone','onlyFav','onlyLL','short','noClosed','calm'].forEach(function(k){U[k]=!!(o.f&&o.f[k])});
+  if(o.pk&&typeof o.pk==='object')U.pk=o.pk;
+  if(typeof o.q==='string')U.q=o.q.slice(0,60);
+  UIY=+o.y||0;
+}catch(e){}})();
+function uiSave(){try{
+  sessionStorage.setItem('pj_ui_v1',JSON.stringify({t:Date.now(),v:U.view,so:U.sort,sh:U.shows,k:U.kind,q:U.q,pk:U.pk,y:Math.round(window.scrollY||0),
+    f:{hideDone:U.hideDone,onlyFav:U.onlyFav,onlyLL:U.onlyLL,short:U.short,noClosed:U.noClosed,calm:U.calm}}));
+}catch(e){}}
+window.addEventListener('pagehide',uiSave);
+document.addEventListener('visibilitychange',function(){if(document.hidden)uiSave()});
 /* Guardado en 3 lugares: localStorage, copia espejo (IndexedDB) y pedido de almacenamiento permanente */
 function idbOpen(cb){try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function idbPut(v){idbOpen(function(db){if(!db)return;try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'plan');tx.oncomplete=function(){db.close()}}catch(e){}})}

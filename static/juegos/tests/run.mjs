@@ -51,7 +51,7 @@ const RESP = '```json\n{"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"Space
 const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
   .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } } }))
   .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00', endTime: HOY + 'T' + tt(N + 60) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
-function abrir(ls = {}, { env = null, leer = null, hash = '' } = {}) {
+function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null } = {}) {
   return new Promise((res) => {
     const errs = [];
     const dom = new JSDOM(HTML, { virtualConsole: new VirtualConsole(), runScripts: 'dangerously', url: 'https://app.test/' + hash, pretendToBeVisual: true, beforeParse(w) {
@@ -71,6 +71,7 @@ function abrir(ls = {}, { env = null, leer = null, hash = '' } = {}) {
       Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { w.__clip.push(t); return Promise.resolve(); } }, configurable: true });
       w.addEventListener('error', (e) => errs.push(e.message));
       Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+      if (sesion) Object.entries(sesion).forEach(([k, v]) => w.sessionStorage.setItem(k, v));
     } });
     const w = dom.window, d = w.document;
     setTimeout(() => res({ w, d, errs, $: (s) => d.querySelector(s), $$: (s) => [...d.querySelectorAll(s)],
@@ -238,6 +239,19 @@ await prueba('plan en vivo entre dos celus: se fusionan cambios hechos a la vez'
   assert.equal(ver(a), ver(b));
   assert.equal(Object.keys(a.plan().days[0].items).length, 3); assert.equal(a.plan().days[0].done['mk__space-mountain'].n, 1);
   assert.deepEqual([...a.errs, ...b.errs], []);
+});
+await prueba('al refrescar se vuelve a la misma pantalla, orden y filtros', async () => {
+  const a = await abrir(dia({ 'mk__space-mountain': { time: '', ll: false } }));
+  a.click(a.$('[data-v=rides]'));
+  a.$('#sortsel').value = 'waitmax'; a.$('#sortsel').dispatchEvent(new a.w.Event('change', { bubbles: true }));
+  a.click(a.$('[data-act=filters]')); a.click(a.$('[data-act=kind][data-k=ride]')); a.click(a.$('[data-act=mclose]'));
+  a.w.dispatchEvent(new a.w.Event('pagehide'));
+  const ui = a.w.sessionStorage.getItem('pj_ui_v1');
+  const b = await abrir({ ...dia({ 'mk__space-mountain': { time: '', ll: false } }) }, { sesion: { pj_ui_v1: ui } });
+  assert.match(T(b.$('.ntab.on')), /Atracciones/); assert.equal(b.$('#sortsel').value, 'waitmax');
+  assert.match(T(b.$('[data-act=filters]')), /1/); assert.equal(T(b.$('.ride .rtxt b')), 'TRON Lightcycle / Run');
+  const c = await abrir(dia({}));
+  assert.match(T(c.$('.ntab.on')), /Mi plan/, 'sin refresco previo arranca en Mi plan');
 });
 await prueba('compartir: mensaje para WhatsApp con el plan', async () => {
   const a = await abrir(dia({ 'mk__space-mountain': { time: '12:25', end: '13:25', ll: true } }));
