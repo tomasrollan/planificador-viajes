@@ -1,11 +1,13 @@
 /* ---- Ubicación de las atracciones, "Cerca de mí" y "Cómo llegar" ---- */
-var LOC={},LK='pj_loc_v1',LOCT=0,POS=null,WID=null,GEO=false,LASTR=0;
-try{var lc=JSON.parse(localStorage.getItem(LK));if(lc&&lc.m&&lc.t){LOC=lc.m;LOCT=lc.t}}catch(e){}
+var LOC={},SLOC={},LK='pj_loc_v2',LOCT=0,POS=null,WID=null,GEO=false,LASTR=0;
+try{var lc=JSON.parse(localStorage.getItem(LK));if(lc&&lc.m&&lc.t){LOC=lc.m;SLOC=lc.s||{};LOCT=lc.t}}catch(e){}
 function parseLocs(pid,json){
   var byKey={};
   (json.children||[]).forEach(function(e){
     var l=e&&e.location;
-    if(e.entityType==='ATTRACTION'&&l&&typeof l.latitude==='number'&&typeof l.longitude==='number')byKey[mkey(e.name)]=[l.latitude,l.longitude];
+    if(!l||typeof l.latitude!=='number'||typeof l.longitude!=='number')return;
+    if(e.entityType==='ATTRACTION')byKey[mkey(e.name)]=[l.latitude,l.longitude];
+    else if(e.entityType==='SHOW')SLOC[pid+'|'+slug(String(e.name||'')).slice(0,60)]=[l.latitude,l.longitude];
   });
   Object.keys(RIDES).forEach(function(id){
     var r=RIDES[id];if(r.park!==pid)return;
@@ -22,7 +24,7 @@ function loadLocs(){
       if(!r.ok)throw new Error('http '+r.status);return r.json();
     }).then(function(j){parseLocs(pid,j);return 1}).catch(function(){return 0}).then(function(v){clearTimeout(to);return v});
   })).then(function(ok){
-    if(ok.some(Boolean)&&Object.keys(LOC).length){LOCT=Date.now();try{localStorage.setItem(LK,JSON.stringify({t:LOCT,m:LOC}))}catch(e){}}
+    if(ok.some(Boolean)&&Object.keys(LOC).length){LOCT=Date.now();try{localStorage.setItem(LK,JSON.stringify({t:LOCT,m:LOC,s:SLOC}))}catch(e){}}
     renderBody();
   });
 }

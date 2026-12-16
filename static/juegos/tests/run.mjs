@@ -49,7 +49,8 @@ const RESP = '```json\n{"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"Space
 
 // ---------- App en jsdom ----------
 const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
-  .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } } }));
+  .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } } }))
+  .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
 function abrir(ls = {}, { env = null, leer = null, hash = '' } = {}) {
   return new Promise((res) => {
     const errs = [];
@@ -59,6 +60,10 @@ function abrir(ls = {}, { env = null, leer = null, hash = '' } = {}) {
         if (u.startsWith('/api/leer') && leer) return Promise.resolve({ status: 200, json: () => Promise.resolve(leer) });
         if (u.startsWith('/api/') && env) return pedir(env, u, { method: o.method, body: o.body ? JSON.parse(o.body) : undefined }).then((r) => ({ status: r.status, json: () => r.json() }));
         if (u.includes('/live') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ liveData: VIVO() }) });
+        if (u.includes('/children') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ children: [
+          { name: 'Mad Tea Party', entityType: 'ATTRACTION', location: { latitude: 28.4195, longitude: -81.58 } },
+          { name: 'Space Mountain', entityType: 'ATTRACTION', location: { latitude: 28.4188, longitude: -81.5782 } },
+          { name: 'Happily Ever After', entityType: 'SHOW', location: { latitude: 28.41955, longitude: -81.5801 } }] }) });
         if (u.includes('themeparks')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ liveData: [], children: [] }) });
         return Promise.reject(new Error('sin red'));
       };
@@ -183,6 +188,16 @@ await prueba('filtros, orden e intensidad', async () => {
   a.click(a.$('[data-act=kind][data-k=ride]'));
   assert.ok(nombres().includes('Jungle Cruise')); assert.ok(!nombres().includes('The Hall of Presidents'));
   a.click(a.$('[data-act=filtclr]')); assert.ok(nombres().includes('The Hall of Presidents') && nombres().includes('Space Mountain'));
+});
+await prueba('shows del día: horario, dónde es y se suma al plan', async () => {
+  const a = await abrir(dia({}));
+  a.click(a.$('[data-v=rides]')); a.click(a.$('[data-act=shows]'));
+  const s = a.$$('.shw').map(T);
+  assert.equal(s.length, 1, 'los encuentros con personajes no van acá');
+  assert.match(s[0], /Happily Ever After/); assert.match(s[0], /Fantasyland · al lado de Mad Tea Party/); assert.match(s[0], /Ir/);
+  a.click(a.$('.shw .tchip')); a.click(a.$('[data-v=plan]'));
+  assert.match(T(a.$$('.card').find((e) => /Shows y desfiles/.test(T(e)))), /Happily Ever After.*Fantasyland/);
+  assert.deepEqual(a.errs, []);
 });
 await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e ignora restaurantes', async () => {
   const leer = { ok: true, fecha: { dia: 31, mes: 12 }, reservas: [

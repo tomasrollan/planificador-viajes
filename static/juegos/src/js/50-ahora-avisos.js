@@ -176,6 +176,15 @@ function parseShows(pid,json){
   out.sort(function(a,b){return a.ts[0]<b.ts[0]?-1:a.ts[0]>b.ts[0]?1:(a.n<b.n?-1:1)});
   return out;
 }
+/* Dónde es un show: la zona de la atracción más cercana, y qué tan lejos estás */
+function showWhere(park,key){
+  var p=SLOC[park+'|'+key];if(!p)return '';
+  var best=null,bd=1e9;
+  Object.keys(LOC).forEach(function(id){var r=RIDES[id];if(!r||r.park!==park)return;var m=dist(p,LOC[id]);if(m<bd){bd=m;best=r}});
+  var h='📍 '+(best?esc(best.land)+(bd<120?' · al lado de '+esc(best.name):(bd<400?' · cerca de '+esc(best.name):'')):'Ver en el mapa');
+  if(POS){var m2=dist(POS,p);if(m2<=3000)h+=' · a '+(m2<950?(Math.round(m2/10)*10)+' m':(m2/1000).toFixed(1).replace('.',',')+' km')+' de vos'}
+  return '<span class="sub">'+h+' · <a href="https://www.google.com/maps/dir/?api=1&destination='+p[0]+','+p[1]+'&travelmode=walking" target="_blank" rel="noopener">🧭 Ir</a></span>';
+}
 function showsHtml(day){
   var L=SHOWS[day.park];if(!L||!L.length||!isToday(day))return '';
   var n=nowMin(),xs=day.xs||{},cnt=Object.keys(xs).length;
@@ -189,7 +198,7 @@ function showsHtml(day){
         if(past&&!on)return '';
         return '<button class="tchip'+(on?' on':'')+'" data-act="xtog" data-k="'+esc(k)+'" data-n="'+esc(s.n)+'" data-t="'+t+'" aria-pressed="'+on+'">'+t+(on?' ✓':'')+'</button>';
       }).join('');
-      return chips?'<div class="shw"><b>'+esc(s.n)+'</b><div>'+chips+'</div></div>':'';
+      return chips?'<div class="shw"><b>'+esc(s.n)+'</b>'+showWhere(day.park,s.k)+'<div>'+chips+'</div></div>':'';
     }).join('')+'</div>';
   }
   return h+'</section>';
@@ -198,7 +207,7 @@ function showsPlan(day){
   var xs=day.xs||{},ks=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   if(!ks.length)return '';
   return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">🎆 Shows y desfiles</h2>'+ks.map(function(k){
-    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+' · hora de Orlando</span></div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
+    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
   }).join('')+'</div>';
 }
 function resumen(day){
