@@ -115,7 +115,15 @@ input[type=search],input[type=text]{width:100%}
 .banner{padding:8px 14px}
 .h2{margin:0;font-size:15px}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.crow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+.crow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
+#controls{position:sticky;top:1px;z-index:5;padding:8px 10px;margin-bottom:10px;border-radius:14px}
+.pks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;height:44px;margin-bottom:8px}
+.pk{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:0 2px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.pk.on{border-color:var(--pri);background:var(--soft);color:var(--pri)}
+.pk b{margin-left:3px;background:var(--pri);color:#fff;border-radius:999px;padding:0 5px;font-size:10px}
+#controls input[type=search]{min-height:42px;padding:7px 10px}
+#controls select{min-height:40px;padding:5px 8px}
+#controls .pill{min-height:40px}
 .frow{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;border-bottom:1px solid var(--line);padding:10px 2px;min-height:58px;text-align:left;color:inherit;font:inherit;text-decoration:none}
 .frow span{flex:1;min-width:0}
 .frow b{display:block;font-weight:600}
@@ -212,7 +220,7 @@ details.info li{margin:4px 0}
 .foot{font-size:12px;color:var(--mut);margin:14px 4px}
 .ncap{width:66px;height:66px;border-radius:50%;border:4px solid var(--card);background:var(--pri);color:#fff;margin:-30px 4px 0;box-shadow:0 6px 16px rgba(26,95,224,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;padding:0}
 .nci{font-size:23px}.ncl{font-size:10px;font-weight:800;margin-top:2px}
-.nav{box-shadow:0 -4px 16px rgba(14,31,69,.06);position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.nav{box-shadow:0 -4px 16px rgba(14,31,69,.06);position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
 .ntab{border:none;background:none;border-radius:12px;padding:6px;font-weight:700;font-size:13px;min-height:52px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .ntab span{font-size:20px;line-height:1}
 .ntab.on{background:var(--soft);color:var(--pri)}
@@ -695,7 +703,7 @@ if(RAW&&!fixState(S)){try{localStorage.setItem(KEY+'_corrupto',RAW)}catch(e){}}
 S=fixState(S)||{days:[newDay('mk')],cur:null};
 S.cur=S.days.some(function(d){return d.id===S.cur})?S.cur:S.days[0].id;
 function hasItems(o){return !!o&&o.days.some(function(d){return Object.keys(d.items).length>0})}
-var U={view:'hoy',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false};
+var U={view:'plan',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false};
 /* Guardado en 3 lugares: localStorage, copia espejo (IndexedDB) y pedido de almacenamiento permanente */
 function idbOpen(cb){try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function idbPut(v){idbOpen(function(db){if(!db)return;try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'plan');tx.oncomplete=function(){db.close()}}catch(e){}})}
@@ -931,8 +939,8 @@ function alertsHtml(day){
 function renderAlerts(){
   var d=cur(),el=document.getElementById('alerts');if(!el)return;
   var a=alertsHtml(d).split('\u0001').filter(Boolean),nu=pushNudge(d);if(nu)a.push(nu);
-  var lim=U.view==='hoy'?2:1,x=a.length-lim;
-  el.innerHTML=(x>0&&!U.alx)?a.slice(0,lim).join('')+'<button class="lnk alx" data-act="alx" aria-expanded="false">Ver '+x+' aviso'+(x>1?'s':'')+' más</button>':a.join('')+(x>0?'<button class="lnk alx" data-act="alx" aria-expanded="true">Ver menos</button>':'');
+  var lim=U.view==='plan'?2:1,x=a.length-lim,now=U.view==='plan'&&S.days.some(dayHas)?nowHtml(d):'';
+  el.innerHTML=((x>0&&!U.alx)?a.slice(0,lim).join('')+'<button class="lnk alx" data-act="alx" aria-expanded="false">Ver '+x+' aviso'+(x>1?'s':'')+' más</button>':a.join('')+(x>0?'<button class="lnk alx" data-act="alx" aria-expanded="true">Ver menos</button>':''))+now;
 }
 function mHide(){document.getElementById('cmodal').hidden=true;U.modal=null}
 function bellBtn(r,day){var c=day.al&&day.al[r.id];return '<button class="mini'+(c?' on':'')+'" data-act="bell" data-id="'+r.id+'">🔔 '+(c?'Aviso: '+c+' min o menos':'Avisarme si baja la fila')+'</button>'}
@@ -1374,13 +1382,19 @@ function renderControls(){
   var el=document.getElementById('controls'),d=cur();
   if(U.view!=='rides'){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
-  var n=nFilt(),ps=parkStats(d),f=favStats(d);
+  var n=nFilt();
   var opts=[['rec','Recomendadas'],['wait','Menor espera'],['waitmax','Mayor espera'],['near','Cerca de mí'],['zone','Por zona']];
-  el.innerHTML='<input type="search" id="q" placeholder="Buscar atracción…" value="'+esc(U.q)+'" aria-label="Buscar atracción">'+
+  var PSH={mk:'Magic',ep:'EPCOT',hs:'Studios',ak:'Animal'};
+  el.innerHTML='<div class="pks" role="group" aria-label="Parque">'+PARKS.map(function(p){
+    var k=Object.keys(d.items).filter(function(id){return RIDES[id]&&RIDES[id].park===p.id}).length;
+    return '<button class="pk'+(p.id===d.park?' on':'')+'" data-act="park" data-park="'+p.id+'" aria-pressed="'+(p.id===d.park)+'" aria-label="'+esc(p.name)+'">'+p.emoji+' '+PSH[p.id]+(k?'<b>'+k+'</b>':'')+'</button>';
+  }).join('')+'</div>'+
+  '<input type="search" id="q" placeholder="Buscar en '+esc(PK[d.park].name)+'…" value="'+esc(U.q)+'" aria-label="Buscar atracción">'+
   '<div class="crow"><label class="tsel"><span>Ordenar</span><select id="sortsel" aria-label="Ordenar atracciones">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(U.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
   '<button class="pill'+(n?' on':'')+'" data-act="filters" aria-haspopup="dialog">Filtros'+(n?' · '+n:'')+'</button></div>'+
-  '<p class="fine" style="margin:10px 0 0">✅ <b>'+ps.done+'</b> de '+ps.total+' hechas'+(f.t?' · ⭐ <b>'+f.d+'</b> de '+f.t+' imperdibles':'')+'</p>';
+  '';
 }
+function ridesProg(d){var ps=parkStats(d),f=favStats(d);return '<p class="fine" style="margin:0 4px 8px">✅ <b>'+ps.done+'</b> de '+ps.total+' hechas'+(f.t?' · ⭐ <b>'+f.d+'</b> de '+f.t+' imperdibles':'')+'</p>'}
 function filtModal(){
   U.modal='filt';
   var row=function(k,t,s){return '<button class="frow'+(U[k]?' on':'')+'" data-act="filt" data-k="'+k+'" role="switch" aria-checked="'+(!!U[k])+'"><span><b>'+t+'</b><small>'+s+'</small></span><i aria-hidden="true">'+(U[k]?'✓':'')+'</i></button>'};
@@ -1391,7 +1405,7 @@ function filtModal(){
 function renderTabs(){
   var n=count(cur());
   var t=function(v,ic,lab){return '<button class="ntab'+(U.view===v?' on':'')+'" data-act="tab" data-v="'+v+'"'+(U.view===v?' aria-current="page"':'')+'><span aria-hidden="true">'+ic+'</span><i style="font-style:normal">'+lab+'</i></button>'};
-  document.getElementById('tabs').innerHTML=t('hoy','🏠','Hoy')+t('rides','🎢','Atracciones')+t('plan','📋','Mi plan'+(n?'<b class="cnt">'+n+'</b>':''));
+  document.getElementById('tabs').innerHTML=t('plan','📋','Mi plan'+(n?'<b class="cnt">'+n+'</b>':''))+'<button class="ncap" data-act="cap" aria-label="Cargar reservas desde capturas de la app de Disney"><span class="nci" aria-hidden="true">📷</span><span class="ncl">Reservas</span></button>'+t('rides','🎢','Atracciones');
 }
 function renderHint(){document.getElementById('hint').innerHTML=''}
 /* ---- Arranque guiado ---- */
@@ -1408,7 +1422,7 @@ function obStep(n){
   }else capShow(paso+'<h2>¿Ya reservaste Lightning Lane?</h2><p>Si ya tenés reservas en la app de Disney, abrí <b>«Mis planes»</b>, sacá una captura de pantalla y subila: cargo las atracciones y los horarios por vos.</p><div class="acts"><button class="btn" data-act="obcap">📷 Subir capturas</button><button class="btn ghost" data-act="obrides">Todavía no: elegir atracciones</button></div>');
 }
 function renderRides(day){
-  var p=PK[day.park],q=U.q.trim(),h=liveBar(p.id);
+  var p=PK[day.park],q=U.q.trim(),h=ridesProg(day)+liveBar(p.id);
   if(p.notes.length)h+='<details class="pnote"><summary>ℹ️ Cierres y obras en este parque ('+p.notes.length+')</summary>'+p.notes.map(function(n){return '<p>• '+esc(n)+'</p>'}).join('')+'</details>';
   h+=showsHtml(day);
   if(U.sort==='rec'){
@@ -1506,35 +1520,18 @@ function shareSheet(){
   (Object.keys(d.done||{}).length?'<button class="frow" data-act="resumen"><span><b>🌙 Resumen del día</b><small>Lo que hicieron hoy, para el grupo</small></span><i aria-hidden="true">›</i></button>':'')+
   '<div class="acts"><button class="btn ghost" data-act="mclose">Cerrar</button></div>');
 }
-function renderHoy(day){
-  var L=planList(day),xs=day.xs||{},has=L.length||Object.keys(xs).length||Object.keys(day.done||{}).length;
-  if(!has){
-    var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
-    return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(PK[day.park].name)+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane. Después te voy diciendo qué conviene hacer en cada momento.</p><div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+nowHtml(day)+
-    (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».':'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
-  }
-  var n=nowMin(),rows=[];
-  L.forEach(function(x){if(!dn(day,x.r.id))rows.push({k:x.it.time||'99:99',x:x})});
-  Object.keys(xs).forEach(function(k){var s=toMin(xs[k].t);if(!isToday(day)||n===null||s===null||s>=n-15)rows.push({k:xs[k].t,s:xs[k]})});
-  rows.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0});
-  var list=rows.slice(0,5).map(function(o){
-    if(o.s)return '<div class="hr"><span class="ht">'+o.s.t+'</span><span class="hn"><b>🎆 '+esc(o.s.n)+'</b></span></div>';
-    var r=o.x.r,it=o.x.it;
-    return '<div class="hr"><span class="ht">'+(it.time||'—')+'</span><button class="hn" data-act="goplan" data-id="'+r.id+'"><b>'+(it.ll?'⚡ ':'')+esc(r.name)+'</b><small>'+(it.end?'hasta '+it.end+' · ':'')+esc(r.land)+'</small></button>'+(it.ll?'':waitPill(r))+'<button class="pdone sm" data-act="done" data-id="'+r.id+'" aria-label="Marcar como hecha: '+esc(r.name)+'">✓</button></div>';
-  }).join(''),f=favStats(day);
-  return nowHtml(day)+
-  '<section class="card"><div class="ch"><h2 class="h2">Lo que sigue en tu plan</h2><button class="lnk" data-act="tab" data-v="plan" style="margin:0">Ver todo'+(rows.length>5?' ('+rows.length+')':'')+'</button></div>'+
-  (list||'<p class="fine" style="margin:8px 0 0">🎉 No te queda nada pendiente. <button class="lnk" data-act="tab" data-v="rides" style="margin:0;min-height:36px">Sumar atracciones</button></p>')+'</section>'+
-  '<section class="card sum">'+progHtml(day)+(f.t?'<p class="fine" style="margin:8px 0 0">⭐ Imperdibles: <b>'+f.d+'</b> de '+f.t+'</p>':'')+'</section>'+
-  '<div class="acts" style="margin-top:0"><button class="btn ghost" data-act="cap">📷 Cargar reservas</button><button class="btn ghost" data-act="sala">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div>';
-}
 function renderPlan(day){
   var L=planList(day),prog=progHtml(day),hasX=Object.keys(day.xs||{}).length>0;
-  var top='<div class="acts" style="margin:0 0 10px"><button class="btn ghost" data-act="cap">📷 Cargar reservas</button><button class="btn ghost" data-act="sala">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div>';
-  if(!L.length&&!hasX)return '<div class="empty"><b>Tu plan de este día está vacío.</b><br>Sumá atracciones con el botón «＋ Plan» o subí una captura de tus reservas.<div class="acts" style="justify-content:center"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></div>';
+  var top='';
+  if(!L.length&&!hasX){
+    var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+    return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(PK[day.park].name)+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane con el botón 📷. Acá vas a ver tu plan y qué conviene hacer en cada momento.</p><div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+
+    (Object.keys(day.done||{}).length?'<div class="card sum">'+prog+'</div>':'')+
+    (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».':'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
+  }
   var w=warnings(day),e=estimate(day);
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});
-  return top+'<p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
+  return top+'<div class="ch" style="margin:2px 2px 6px"><h2 class="h2">Tu plan</h2><button class="lnk" data-act="sala" style="margin:0">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div><p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
   (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
   showsPlan(day)+
   '<div>'+pend.map(planCard).join('')+'</div>'+
@@ -1546,7 +1543,7 @@ function renderPlan(day){
 }
 function renderBody(){
   var d=cur();
-  document.getElementById('body').innerHTML=U.view==='rides'?renderRides(d):(U.view==='plan'?renderPlan(d):renderHoy(d));
+  document.getElementById('body').innerHTML=U.view==='rides'?renderRides(d):renderPlan(d);
   renderAlerts();
 }
 function renderAll(){renderDaybar();renderHint();renderControls();renderTabs();renderBody()}
@@ -1623,7 +1620,6 @@ document.addEventListener('click',function(e){
   else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=false;ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
   else if(a==='alx'){U.alx=!U.alx;renderAlerts()}
   else if(a==='today'){d.date=todayOrl();save();renderAll();dayModal()}
-  else if(a==='goplan'){U.view='plan';U.open=el.dataset.id;renderControls();renderTabs();renderBody();window.scrollTo(0,0)}
   else if(a==='sala2'){salaModal()}
   else if(a==='obpark'){d.park=el.dataset.park;save();renderAll();liveIfStale();obStep(2)}
   else if(a==='obdate'){var od=el.dataset.d||((document.getElementById('obd')||{}).value||'');if(!/^\d{4}-\d\d-\d\d$/.test(od)){toast('Elegí una fecha');return}d.date=od;save();renderAll();obStep(3)}
@@ -1698,7 +1694,7 @@ document.addEventListener('input',function(e){
 function tick(){
   try{document.getElementById('clock').textContent='🕑 '+new Intl.DateTimeFormat('es-AR',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){}
 }
-tick();setInterval(function(){tick();if(document.hidden)return;if(U.view==='hoy'&&document.getElementById('cmodal').hidden)renderBody();else renderAlerts()},30000);
+tick();setInterval(function(){tick();if(!document.hidden)renderAlerts()},30000);
 /* ---- Cargar reservas desde capturas de la app de Disney (1 o varias) ---- */
 var CAP=null,CAPRES=[],CAPOFF={},CAPAPP=false,CAPTOK=0,CAPSEEN=false;try{CAPSEEN=localStorage.getItem('pj_capok_v1')==='1'}catch(e){}
 function hhmmNorm(t){
