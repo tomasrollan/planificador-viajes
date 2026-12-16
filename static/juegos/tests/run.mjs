@@ -50,7 +50,7 @@ const RESP = '```json\n{"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"Space
 // ---------- App en jsdom ----------
 const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
   .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } } }))
-  .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
+  .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00', endTime: HOY + 'T' + tt(N + 78) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
 function abrir(ls = {}, { env = null, leer = null, hash = '' } = {}) {
   return new Promise((res) => {
     const errs = [];
@@ -202,9 +202,10 @@ await prueba('shows del día: horario, dónde es y se suma al plan', async () =>
   a.click(a.$('[data-v=rides]')); a.click(a.$('[data-act=shows]'));
   const s = a.$$('.shw').map(T);
   assert.equal(s.length, 1, 'los encuentros con personajes no van acá');
-  assert.match(s[0], /Happily Ever After/); assert.match(s[0], /Fantasyland · al lado de Mad Tea Party/); assert.match(s[0], /Ir/);
+  assert.match(s[0], /Happily Ever After/); assert.match(s[0], /Fantasyland · al lado de Mad Tea Party/); assert.match(s[0], /Ir/); assert.match(s[0], /dura ~18 min/);
   a.click(a.$('.shw .tchip')); a.click(a.$('[data-v=plan]'));
-  assert.match(T(a.$$('.card').find((e) => /Shows y desfiles/.test(T(e)))), /Happily Ever After.*Fantasyland/);
+  assert.match(T(a.$$('.card').find((e) => /Shows y desfiles/.test(T(e)))), /Happily Ever After.*dura ~18 min.*Fantasyland/);
+  assert.equal(a.plan().days[0].xs[Object.keys(a.plan().days[0].xs)[0]].e, tt(N + 78));
   assert.deepEqual(a.errs, []);
 });
 await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e ignora restaurantes', async () => {

@@ -18,7 +18,7 @@ function fixState(o){
     var dn0={};Object.keys(d.done||{}).forEach(function(k){var x=d.done[k];if(RIDES[k]&&x&&x.n>0){dn0[k]={n:Math.min(99,x.n|0),t:/^\d\d:\d\d$/.test(x.t)?x.t:''};if(x.w>0)dn0[k].w=Math.min(600,x.w|0)}});
     var fv={};Object.keys(d.fav||{}).forEach(function(k){if(RIDES[k]&&d.fav[k])fv[k]=1});
     var al={};Object.keys(d.al||{}).forEach(function(k){var m=d.al[k]|0;if(RIDES[k]&&m>0&&m<=180)al[k]=m});
-    var xs={};Object.keys(d.xs||{}).slice(0,40).forEach(function(k){var x=d.xs[k];if(x&&x.n&&/^\d\d:\d\d$/.test(x.t||''))xs[String(k).slice(0,90)]={n:String(x.n).slice(0,80),t:x.t}});
+    var xs={};Object.keys(d.xs||{}).slice(0,40).forEach(function(k){var x=d.xs[k];if(x&&x.n&&/^\d\d:\d\d$/.test(x.t||'')){var kx=String(k).slice(0,90);xs[kx]={n:String(x.n).slice(0,80),t:x.t};if(/^\d\d:\d\d$/.test(x.e||'')&&x.e>x.t)xs[kx].e=x.e}});
     var ps=[];(Array.isArray(d.parks)?d.parks:[]).concat([d.park]).forEach(function(k){if(PK[k]&&ps.indexOf(k)<0)ps.push(k)});
     Object.keys(it).forEach(function(k){var q=RIDES[k].park;if(ps.indexOf(q)<0)ps.push(q)});
     return {id:d.id||uid(),park:ps[0],parks:ps,date:d.date||'',title:String(d.title||'').slice(0,60),items:it,done:dn0,fav:fv,al:al,xs:xs};

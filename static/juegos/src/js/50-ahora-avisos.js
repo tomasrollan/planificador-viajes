@@ -187,8 +187,15 @@ function parseShows(pid,json){
     var nm=String(e.name||'');
     if(!nm||/\b(meet|join|pals)\b/i.test(nm))return;
     var ts=[];
-    e.showtimes.forEach(function(s){var st=s&&s.startTime;if(typeof st==='string'&&st.slice(0,10)===td){var t=hhmm(st);if(t&&ts.indexOf(t)<0)ts.push(t)}});
-    if(ts.length)out.push({n:nm.slice(0,80),k:slug(nm).slice(0,60),ts:ts.sort()});
+    var en={},du=0;
+    e.showtimes.forEach(function(s){
+      var st=s&&s.startTime;if(typeof st!=='string'||st.slice(0,10)!==td)return;
+      var t=hhmm(st);if(!t||ts.indexOf(t)>=0)return;ts.push(t);
+      /* la duración sale del horario de fin, cuando la fuente lo trae */
+      var a=Date.parse(st),b=Date.parse(s.endTime||''),m=Math.round((b-a)/60000);
+      if(m>=3&&m<=120){en[t]=hhmm(s.endTime);if(!du)du=m}
+    });
+    if(ts.length)out.push({n:nm.slice(0,80),k:slug(nm).slice(0,60),ts:ts.sort(),en:en,du:du});
   });
   out.sort(function(a,b){return a.ts[0]<b.ts[0]?-1:a.ts[0]>b.ts[0]?1:(a.n<b.n?-1:1)});
   return out;
@@ -213,9 +220,9 @@ function showsHtml(day){
       var chips=s.ts.map(function(t){
         var k=s.k+'@'+t,on=!!xs[k],past=n!==null&&toMin(t)<n-10;
         if(past&&!on)return '';
-        return '<button class="tchip'+(on?' on':'')+'" data-act="xtog" data-k="'+esc(k)+'" data-n="'+esc(s.n)+'" data-t="'+t+'" aria-pressed="'+on+'">'+t+(on?' ✓':'')+'</button>';
+        return '<button class="tchip'+(on?' on':'')+'" data-act="xtog" data-k="'+esc(k)+'" data-n="'+esc(s.n)+'" data-t="'+t+'" data-e="'+(s.en[t]||'')+'" aria-pressed="'+on+'">'+t+(on?' ✓':'')+'</button>';
       }).join('');
-      return chips?'<div class="shw"><b>'+esc(s.n)+'</b>'+showWhere(day.park,s.k)+'<div>'+chips+'</div></div>':'';
+      return chips?'<div class="shw"><b>'+esc(s.n)+'</b>'+(s.du?'<span class="sub">Show · dura ~'+s.du+' min</span>':'')+showWhere(day.park,s.k)+'<div>'+chips+'</div></div>':'';
     }).join('')+'</div>';
   }
   return h+'</section>';
@@ -224,7 +231,7 @@ function showsPlan(day){
   var xs=day.xs||{},ks=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   if(!ks.length)return '';
   return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">🎆 Shows y desfiles</h2>'+ks.map(function(k){
-    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
+    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+(xs[k].e?'–'+xs[k].e+' · dura ~'+(toMin(xs[k].e)-toMin(xs[k].t))+' min':'')+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
   }).join('')+'</div>';
 }
 function resumen(day){

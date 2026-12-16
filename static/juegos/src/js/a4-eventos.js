@@ -126,7 +126,7 @@ document.addEventListener('click',function(e){
   else if(a==='altok'){var av=+((document.getElementById('altin')||{}).value)||0;if(av<60||av>220){toast('Poné la altura en centímetros, por ejemplo 105');return}ALT=Math.round(av);try{localStorage.setItem('pj_alt_v1',String(ALT))}catch(e){}mHide();renderControls();renderBody()}
   else if(a==='altno'){ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}mHide();renderControls();renderBody()}
   else if(a==='shows'){U.shows=!U.shows;renderBody()}
-  else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else d.xs[xk]={n:el.dataset.n,t:el.dataset.t};save();renderBody()}
+  else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else{d.xs[xk]={n:el.dataset.n,t:el.dataset.t};if(/^\d\d:\d\d$/.test(el.dataset.e||''))d.xs[xk].e=el.dataset.e}save();renderBody()}
   else if(a==='xrm'){if(d.xs)delete d.xs[el.dataset.k];save();renderBody()}
   else if(a==='resumen'){var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
   else if(a==='pushon'){pushOn()}

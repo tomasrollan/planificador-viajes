@@ -744,7 +744,7 @@ function fixState(o){
     var dn0={};Object.keys(d.done||{}).forEach(function(k){var x=d.done[k];if(RIDES[k]&&x&&x.n>0){dn0[k]={n:Math.min(99,x.n|0),t:/^\d\d:\d\d$/.test(x.t)?x.t:''};if(x.w>0)dn0[k].w=Math.min(600,x.w|0)}});
     var fv={};Object.keys(d.fav||{}).forEach(function(k){if(RIDES[k]&&d.fav[k])fv[k]=1});
     var al={};Object.keys(d.al||{}).forEach(function(k){var m=d.al[k]|0;if(RIDES[k]&&m>0&&m<=180)al[k]=m});
-    var xs={};Object.keys(d.xs||{}).slice(0,40).forEach(function(k){var x=d.xs[k];if(x&&x.n&&/^\d\d:\d\d$/.test(x.t||''))xs[String(k).slice(0,90)]={n:String(x.n).slice(0,80),t:x.t}});
+    var xs={};Object.keys(d.xs||{}).slice(0,40).forEach(function(k){var x=d.xs[k];if(x&&x.n&&/^\d\d:\d\d$/.test(x.t||'')){var kx=String(k).slice(0,90);xs[kx]={n:String(x.n).slice(0,80),t:x.t};if(/^\d\d:\d\d$/.test(x.e||'')&&x.e>x.t)xs[kx].e=x.e}});
     var ps=[];(Array.isArray(d.parks)?d.parks:[]).concat([d.park]).forEach(function(k){if(PK[k]&&ps.indexOf(k)<0)ps.push(k)});
     Object.keys(it).forEach(function(k){var q=RIDES[k].park;if(ps.indexOf(q)<0)ps.push(q)});
     return {id:d.id||uid(),park:ps[0],parks:ps,date:d.date||'',title:String(d.title||'').slice(0,60),items:it,done:dn0,fav:fv,al:al,xs:xs};
@@ -1053,8 +1053,15 @@ function parseShows(pid,json){
     var nm=String(e.name||'');
     if(!nm||/\b(meet|join|pals)\b/i.test(nm))return;
     var ts=[];
-    e.showtimes.forEach(function(s){var st=s&&s.startTime;if(typeof st==='string'&&st.slice(0,10)===td){var t=hhmm(st);if(t&&ts.indexOf(t)<0)ts.push(t)}});
-    if(ts.length)out.push({n:nm.slice(0,80),k:slug(nm).slice(0,60),ts:ts.sort()});
+    var en={},du=0;
+    e.showtimes.forEach(function(s){
+      var st=s&&s.startTime;if(typeof st!=='string'||st.slice(0,10)!==td)return;
+      var t=hhmm(st);if(!t||ts.indexOf(t)>=0)return;ts.push(t);
+      /* la duración sale del horario de fin, cuando la fuente lo trae */
+      var a=Date.parse(st),b=Date.parse(s.endTime||''),m=Math.round((b-a)/60000);
+      if(m>=3&&m<=120){en[t]=hhmm(s.endTime);if(!du)du=m}
+    });
+    if(ts.length)out.push({n:nm.slice(0,80),k:slug(nm).slice(0,60),ts:ts.sort(),en:en,du:du});
   });
   out.sort(function(a,b){return a.ts[0]<b.ts[0]?-1:a.ts[0]>b.ts[0]?1:(a.n<b.n?-1:1)});
   return out;
@@ -1079,9 +1086,9 @@ function showsHtml(day){
       var chips=s.ts.map(function(t){
         var k=s.k+'@'+t,on=!!xs[k],past=n!==null&&toMin(t)<n-10;
         if(past&&!on)return '';
-        return '<button class="tchip'+(on?' on':'')+'" data-act="xtog" data-k="'+esc(k)+'" data-n="'+esc(s.n)+'" data-t="'+t+'" aria-pressed="'+on+'">'+t+(on?' ✓':'')+'</button>';
+        return '<button class="tchip'+(on?' on':'')+'" data-act="xtog" data-k="'+esc(k)+'" data-n="'+esc(s.n)+'" data-t="'+t+'" data-e="'+(s.en[t]||'')+'" aria-pressed="'+on+'">'+t+(on?' ✓':'')+'</button>';
       }).join('');
-      return chips?'<div class="shw"><b>'+esc(s.n)+'</b>'+showWhere(day.park,s.k)+'<div>'+chips+'</div></div>':'';
+      return chips?'<div class="shw"><b>'+esc(s.n)+'</b>'+(s.du?'<span class="sub">Show · dura ~'+s.du+' min</span>':'')+showWhere(day.park,s.k)+'<div>'+chips+'</div></div>':'';
     }).join('')+'</div>';
   }
   return h+'</section>';
@@ -1090,7 +1097,7 @@ function showsPlan(day){
   var xs=day.xs||{},ks=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   if(!ks.length)return '';
   return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">🎆 Shows y desfiles</h2>'+ks.map(function(k){
-    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
+    return '<div class="sgr"><div class="t"><b>'+esc(xs[k].n)+'</b><span class="sub">'+xs[k].t+(xs[k].e?'–'+xs[k].e+' · dura ~'+(toMin(xs[k].e)-toMin(xs[k].t))+' min':'')+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button></div>';
   }).join('')+'</div>';
 }
 function resumen(day){
@@ -1842,7 +1849,7 @@ document.addEventListener('click',function(e){
   else if(a==='altok'){var av=+((document.getElementById('altin')||{}).value)||0;if(av<60||av>220){toast('Poné la altura en centímetros, por ejemplo 105');return}ALT=Math.round(av);try{localStorage.setItem('pj_alt_v1',String(ALT))}catch(e){}mHide();renderControls();renderBody()}
   else if(a==='altno'){ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}mHide();renderControls();renderBody()}
   else if(a==='shows'){U.shows=!U.shows;renderBody()}
-  else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else d.xs[xk]={n:el.dataset.n,t:el.dataset.t};save();renderBody()}
+  else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else{d.xs[xk]={n:el.dataset.n,t:el.dataset.t};if(/^\d\d:\d\d$/.test(el.dataset.e||''))d.xs[xk].e=el.dataset.e}save();renderBody()}
   else if(a==='xrm'){if(d.xs)delete d.xs[el.dataset.k];save();renderBody()}
   else if(a==='resumen'){var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
   else if(a==='pushon'){pushOn()}
