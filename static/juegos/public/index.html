@@ -111,6 +111,28 @@ input[type=search],input[type=text]{width:100%}
 .syb.on{background:#d9f3e1;border-color:#9fd8b2;color:#14532d}
 .syb.err{background:var(--warn);color:var(--warnink);border-color:transparent}
 .rrow{display:flex;align-items:center}
+.brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner{padding:8px 14px}
+.h2{margin:0;font-size:15px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.crow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+.frow{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;border-bottom:1px solid var(--line);padding:10px 2px;min-height:58px;text-align:left;color:inherit;font:inherit;text-decoration:none}
+.frow span{flex:1;min-width:0}
+.frow b{display:block;font-weight:600}
+.frow small{color:var(--mut);font-size:12px}
+.frow i{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--mut)}
+.frow.on i{background:var(--pri);border-color:var(--pri);color:#fff}
+.hr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.ch+.hr{margin-top:8px}
+.ht{flex:none;width:46px;font-family:Montserrat,sans-serif;font-weight:800;font-size:13px;color:var(--pri)}
+.hn{flex:1;min-width:0;background:none;border:none;text-align:left;padding:0;font:inherit;color:inherit}
+.hn b{display:block;font-weight:600;line-height:1.25}
+.hn small{color:var(--mut);font-size:12px}
+.pdone.sm{width:40px;height:40px;font-size:16px;flex:none}
+.alx{display:block;margin:-2px 0 8px auto;min-height:36px}
+.bll{background:#dbe8fb;color:#0b3a9e}
+.bll3{background:var(--pri2);color:#fff}
+.nowc .acts{margin-top:8px}
 .icw{position:relative;flex:none;display:block}
 .okm{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;background:var(--wa);color:#fff;font-size:14px;font-weight:800;font-style:normal;display:grid;place-items:center;border:2px solid var(--card)}
 .ride.dn{border-color:#9fd8b2;background:#f1fbf4}
@@ -190,7 +212,7 @@ details.info li{margin:4px 0}
 .foot{font-size:12px;color:var(--mut);margin:14px 4px}
 .ncap{width:66px;height:66px;border-radius:50%;border:4px solid var(--card);background:var(--pri);color:#fff;margin:-30px 4px 0;box-shadow:0 6px 16px rgba(26,95,224,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;padding:0}
 .nci{font-size:23px}.ncl{font-size:10px;font-weight:800;margin-top:2px}
-.nav{box-shadow:0 -4px 16px rgba(14,31,69,.06);position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.nav{box-shadow:0 -4px 16px rgba(14,31,69,.06);position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
 .ntab{border:none;background:none;border-radius:12px;padding:6px;font-weight:700;font-size:13px;min-height:52px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .ntab span{font-size:20px;line-height:1}
 .ntab.on{background:var(--soft);color:var(--pri)}
@@ -205,12 +227,11 @@ details.info li{margin:4px 0}
 <body>
 <header class="top">
   <div class="logo" aria-hidden="true">✦</div>
-  <div class="brand"><b>Planificador de juegos</b><span>Walt Disney World</span></div>
-  <button class="syb" id="syb" data-act="sala">👥 Compartir</button>
+  <div class="brand"><b>Planificador</b></div>
+  <button class="syb" id="syb" data-act="sala">↗ Compartir</button>
   <div class="clock" id="clock" title="Hora actual en Orlando"></div>
 </header>
 <section class="banner">
-  <h1>Tu día en los parques</h1>
   <div class="days" id="daybar" role="tablist" aria-label="Días del viaje"></div>
 </section>
 <main>
@@ -571,13 +592,13 @@ function onPos(p){
   if(Date.now()-LASTR>15000&&!(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))){LASTR=Date.now();renderBody()}
 }
 function onPosErr(err){
-  GEO=false;geoStop();POS=null;if(U.sort==='near')U.sort='zone';
+  GEO=false;geoStop();POS=null;if(U.sort==='near')U.sort='rec';
   renderControls();renderBody();
   toast(err&&err.code===1?'Sin permiso de ubicación. Activalo para este sitio en los ajustes del navegador.':'No pudimos ubicarte. Probá de nuevo con mejor señal o al aire libre.');
 }
 function nearToggle(){
   if(!navigator.geolocation){toast('Este navegador no permite usar la ubicación');return}
-  if(GEO){GEO=false;geoStop();POS=null;if(U.sort==='near')U.sort='zone';renderControls();renderBody();return}
+  if(GEO){GEO=false;geoStop();POS=null;if(U.sort==='near')U.sort='rec';renderControls();renderBody();return}
   GEO=true;U.sort='near';renderControls();renderBody();toast('Buscando tu ubicación…');geoStart();
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden)geoStop();else if(GEO)geoStart()});
@@ -674,7 +695,7 @@ if(RAW&&!fixState(S)){try{localStorage.setItem(KEY+'_corrupto',RAW)}catch(e){}}
 S=fixState(S)||{days:[newDay('mk')],cur:null};
 S.cur=S.days.some(function(d){return d.id===S.cur})?S.cur:S.days[0].id;
 function hasItems(o){return !!o&&o.days.some(function(d){return Object.keys(d.items).length>0})}
-var U={view:'rides',q:'',now:false,shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'zone',closed:{},undo:null};
+var U={view:'hoy',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false};
 /* Guardado en 3 lugares: localStorage, copia espejo (IndexedDB) y pedido de almacenamiento permanente */
 function idbOpen(cb){try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function idbPut(v){idbOpen(function(db){if(!db)return;try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'plan');tx.oncomplete=function(){db.close()}}catch(e){}})}
@@ -845,9 +866,8 @@ function candRow(c,day){
 }
 function whyTxt(c){return c.fav?'es una de tus imperdibles':(c.inPlan?'está en tu plan':'es la de menos espera'+(POS?' sumando la caminata':''))}
 function nowHtml(day){
-  if(!U.now)return '<button class="nowb" data-act="now" aria-expanded="false"><span>🧭 ¿Qué hago ahora?</span><span aria-hidden="true">›</span></button>';
   var x=whatNow(day),L=LIVE[day.park],w=x.w;
-  var h='<section class="card nowc"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:15px">🧭 ¿Qué hago ahora?</h2><button class="lnk" data-act="now" style="margin:0" aria-expanded="true">Cerrar</button></div>';
+  var h='<section class="card nowc"><h2 class="h2">🧭 ¿Qué hago ahora?</h2>';
   if(x.kind==='go'){
     h+='<p class="big">⚡ Andá a <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time+'.':' hasta las '+w.endTxt+' (te quedan <b>'+w.d+' min</b>).')+'</p>'+
     '<div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'<button class="mini" data-act="done" data-id="'+w.r.id+'">✓ Ya la hice</button></div>'+(distTxt(w.r)?'<p class="fine">'+distTxt(w.r)+'</p>':'');
@@ -893,23 +913,28 @@ function alertsHtml(day){
   var h='',n=nowMin();
   llWins(day).forEach(function(w){
     var go=LOC[w.r.id]?'<a href="'+mapsUrl(w.r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'';
-    if(w.st==='open')h+='<div class="al go"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time:' · te quedan <b>'+w.d+' min</b> (hasta '+w.endTxt+')')+'</span>'+go+'</div>';
-    else if(w.st==='soon'&&w.d<=30)h+='<div class="al"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane empieza en <b>'+w.d+' min</b> ('+w.it.time+')</span>'+go+'</div>';
-    else if(w.st==='late'&&!w.est&&w.d<=45)h+='<div class="al bad"><span>⚠️ La franja de <b>'+esc(w.r.name)+'</b> terminó hace '+w.d+' min. Fijate en la app de Disney si todavía te dejan pasar.</span></div>';
+    if(w.st==='open')h+='\u0001<div class="al go"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time:' · te quedan <b>'+w.d+' min</b> (hasta '+w.endTxt+')')+'</span>'+go+'</div>';
+    else if(w.st==='soon'&&w.d<=30)h+='\u0001<div class="al"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane empieza en <b>'+w.d+' min</b> ('+w.it.time+')</span>'+go+'</div>';
+    else if(w.st==='late'&&!w.est&&w.d<=45)h+='\u0001<div class="al bad"><span>⚠️ La franja de <b>'+esc(w.r.name)+'</b> terminó hace '+w.d+' min. Fijate en la app de Disney si todavía te dejan pasar.</span></div>';
   });
   if(isToday(day)&&n!==null)Object.keys(day.xs||{}).forEach(function(k){
     var x=day.xs[k],s=toMin(x.t);
-    if(s!==null&&s-n>=0&&s-n<=30)h+='<div class="al"><span>🎆 <b>'+esc(x.n)+'</b> empieza en <b>'+(s-n)+' min</b> ('+x.t+')</span></div>';
+    if(s!==null&&s-n>=0&&s-n<=30)h+='\u0001<div class="al"><span>🎆 <b>'+esc(x.n)+'</b> empieza en <b>'+(s-n)+' min</b> ('+x.t+')</span></div>';
   });
   EVTS.forEach(function(x){
     var r=RIDES[x.id];if(!r||r.park!==day.park)return;
-    if(x.q!=null){h+='<div class="al ok"><span>🔔 <b>'+esc(r.name)+'</b> bajó a <b>'+x.q+' min</b> (pediste aviso con '+x.th+' o menos).</span>'+(LOC[r.id]?'<a href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'')+'<button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';return}
-    h+='<div class="al '+(x.up?'ok':'bad')+'"><span>'+(x.up?'🟢 <b>'+esc(r.name)+'</b> reabrió':'⚠️ <b>'+esc(r.name)+'</b> se cerró o tiene una falla')+'</span><button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';
+    if(x.q!=null){h+='\u0001<div class="al ok"><span>🔔 <b>'+esc(r.name)+'</b> bajó a <b>'+x.q+' min</b> (pediste aviso con '+x.th+' o menos).</span>'+(LOC[r.id]?'<a href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'')+'<button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';return}
+    h+='\u0001<div class="al '+(x.up?'ok':'bad')+'"><span>'+(x.up?'🟢 <b>'+esc(r.name)+'</b> reabrió':'⚠️ <b>'+esc(r.name)+'</b> se cerró o tiene una falla')+'</span><button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';
   });
   return h;
 }
-function renderAlerts(){var d=cur(),el=document.getElementById('alerts');if(el)el.innerHTML=alertsHtml(d)+pushNudge(d)+nowHtml(d)}
-function mHide(){document.getElementById('cmodal').hidden=true}
+function renderAlerts(){
+  var d=cur(),el=document.getElementById('alerts');if(!el)return;
+  var a=alertsHtml(d).split('\u0001').filter(Boolean),nu=pushNudge(d);if(nu)a.push(nu);
+  var lim=U.view==='hoy'?2:1,x=a.length-lim;
+  el.innerHTML=(x>0&&!U.alx)?a.slice(0,lim).join('')+'<button class="lnk alx" data-act="alx" aria-expanded="false">Ver '+x+' aviso'+(x>1?'s':'')+' más</button>':a.join('')+(x>0?'<button class="lnk alx" data-act="alx" aria-expanded="true">Ver menos</button>':'');
+}
+function mHide(){document.getElementById('cmodal').hidden=true;U.modal=null}
 function bellBtn(r,day){var c=day.al&&day.al[r.id];return '<button class="mini'+(c?' on':'')+'" data-act="bell" data-id="'+r.id+'">🔔 '+(c?'Aviso: '+c+' min o menos':'Avisarme si baja la fila')+'</button>'}
 function bellModal(id){
   var r=RIDES[id];if(!r)return;U.bell=id;var d=cur(),e=liveOf(r),c=d.al&&d.al[id];
@@ -1098,7 +1123,7 @@ function renderSy(){
   var b=document.getElementById('syb');if(!b)return;
   b.className='syb'+(SY?(SYS.err>1?' err':' on'):'');
   var no=(SY&&SYS.others||[]).length;
-  b.innerHTML=SY?(SYS.err>1?'👥 Sin conexión':'👥 En vivo'+(no?' · '+(no+1):'')):'👥 Compartir';
+  b.innerHTML=SY?(SYS.err>1?'👥 Sin conexión':'👥 En vivo'+(no?' · '+(no+1):'')):'↗ Compartir';
   b.setAttribute('aria-label',SY?'Plan compartido en vivo, código '+SY.code:'Compartir el plan en vivo');
 }
 function syLink(){return location.origin+location.pathname+'#s='+SY.code}
@@ -1290,7 +1315,8 @@ function allMsg(){
   return parts.length?parts.join('\n\n')+legend(ll,d):'';
 }
 
-function llBadge(r){return r.ll?'<span class="b b'+r.ll+'">'+LLN[r.ll]+'</span>':''}
+function llBadge(r){return r.ll?(r.ll===3?'<span class="b bll3">⚡ pago aparte</span>':'<span class="b bll">⚡ Multi Pass</span>'):''}
+var LLX={1:'Lightning Lane Multi Pass · Tier 1: entre tus 3 primeras reservas solo podés elegir una de Tier 1.',2:'Lightning Lane Multi Pass · Tier 2.',3:'Lightning Lane Single Pass: se compra aparte, solo para esta atracción.',4:'Lightning Lane Multi Pass.'};
 function favBtn(r,day){var fv=isFav(day,r.id);return '<button class="mini rfav'+(fv?' on':'')+'" data-act="fav" data-id="'+r.id+'" aria-pressed="'+fv+'">'+(fv?'★ Imperdible':'☆ Marcar imperdible')+'</button>'}
 function doneBtns(r,day){
   var n=dn(day,r.id);
@@ -1304,6 +1330,7 @@ function ctl(r,it){
     h+='<div class="rg"><label class="tsel"><span>🕘 Hora</span><select data-act="time" data-id="'+r.id+'" aria-label="Hora de '+esc(r.name)+' (hora de Orlando)">'+timeOpts(it.time)+'</select></label>'+
     (r.ll?'<button class="llb'+(it.ll?' on':'')+'" data-act="llt" data-id="'+r.id+'" aria-pressed="'+(!!it.ll)+'">⚡ Lightning Lane'+(it.ll?' ✓':'')+'</button>':'')+win+'</div>';
   }
+  if(r.ll)h+='<p class="fine" style="margin:8px 0 0">'+LLX[r.ll]+'</p>';
   h+='<div class="rg">'+favBtn(r,day)+bellBtn(r,day)+(it?'<button class="mini" data-act="rmitem" data-id="'+r.id+'">✕ Quitar del plan</button>':'<button class="mini" data-act="tog" data-id="'+r.id+'">＋ Agregar a Mi plan</button>')+'</div>';
   return h+'</div>';
 }
@@ -1327,58 +1354,69 @@ function rideRow(r,day,showLand){
   (op?ctl(r,it):'')+'</div>';
 }
 
+function dayLabel(d,i){return PK[d.park].emoji+' '+(d.date?fmtDate(d.date):'Día '+(i+1))}
 function renderDaybar(){
   var h=S.days.map(function(d,i){
-    var lab='Día '+(i+1)+' · '+PK[d.park].emoji+(d.date?' '+fmtDate(d.date):'');
-    return '<button class="chip'+(d.id===S.cur?' on':'')+'" role="tab" aria-selected="'+(d.id===S.cur)+'" data-act="day" data-day="'+d.id+'">'+lab+'</button>';
+    var on=d.id===S.cur;
+    return '<button class="chip'+(on?' on':'')+'" role="tab" aria-selected="'+on+'" data-act="day" data-day="'+d.id+'"'+(on?' aria-label="'+esc(PK[d.park].name+(d.date?' '+fmtDate(d.date):''))+': cambiar parque o fecha"':'')+'>'+dayLabel(d,i)+(on?' <span aria-hidden="true">✎</span>':'')+'</button>';
   }).join('');
   document.getElementById('daybar').innerHTML=h+'<button class="chip add" data-act="addday">+ Día</button>';
 }
-function renderControls(){
-  var d=cur();
-  var h=(U.view==='rides'?'<div class="parks" role="group" aria-label="Parque">'+PARKS.map(function(p){
+function dayModal(){
+  var d=cur();U.modal='day';
+  capShow('<h2>Tu día</h2><p class="fine" style="margin-top:0">¿A qué parque vas y qué día?</p><div class="parks">'+PARKS.map(function(p){
     return '<button class="park'+(p.id===d.park?' on':'')+'" data-act="park" data-park="'+p.id+'" aria-pressed="'+(p.id===d.park)+'">'+p.emoji+' '+p.name+'</button>';
-  }).join('')+'</div>':'')+
-  '<div class="row2"'+(U.view==='rides'?'':' style="margin-top:0"')+'><label>Fecha <input type="date" id="date" value="'+esc(d.date)+'"></label>'+
-  '<button class="lnk" data-act="rmday">'+(S.days.length>1?'Quitar este día':'Vaciar el día')+'</button></div>';
-  if(U.view==='rides'){
-    h+='<div class="row2"><input type="search" id="q" placeholder="Buscar atracción…" value="'+esc(U.q)+'" aria-label="Buscar atracción"></div>'+
-    '<div class="flab">Ordenar por</div><div class="filters" role="group" aria-label="Ordenar por">'+
-    '<button class="pill'+(U.sort==='zone'?' on':'')+'" data-act="sort" data-k="zone" aria-pressed="'+(U.sort==='zone')+'">🗺 Por zona</button>'+
-    '<button class="pill'+(U.sort==='near'?' on':'')+'" data-act="near" aria-pressed="'+(U.sort==='near')+'">📍 Cerca de mí</button>'+
-    '<button class="pill'+(U.sort==='wait'?' on':'')+'" data-act="sort" data-k="wait" aria-pressed="'+(U.sort==='wait')+'">↕ Menor espera</button>'+
-    '<button class="pill'+(U.sort==='waitmax'?' on':'')+'" data-act="sort" data-k="waitmax" aria-pressed="'+(U.sort==='waitmax')+'">🔥 Mayor espera</button></div>'+
-    '<div class="flab">Ver solo</div><div class="filters" role="group" aria-label="Ver solo">'+
-    '<button class="pill'+(U.hideDone?' on':'')+'" data-act="filt" data-k="hideDone" aria-pressed="'+U.hideDone+'">Sin hacer</button>'+
-    '<button class="pill'+(U.onlyFav?' on':'')+'" data-act="filt" data-k="onlyFav" aria-pressed="'+U.onlyFav+'">⭐ Imperdibles</button>'+
-    '<button class="pill'+(U.onlyLL?' on':'')+'" data-act="filt" data-k="onlyLL" aria-pressed="'+U.onlyLL+'">⚡ Con Lightning Lane</button>'+
-    '<button class="pill'+(U.short?' on':'')+'" data-act="filt" data-k="short" aria-pressed="'+U.short+'">🟢 Espera corta</button>'+
-    '<button class="pill'+(U.noClosed?' on':'')+'" data-act="filt" data-k="noClosed" aria-pressed="'+U.noClosed+'">Abiertas</button>'+
-    '<button class="pill'+(ALT?' on':'')+'" data-act="alt" aria-pressed="'+(!!ALT)+'">📏 '+(ALT?'Hasta '+ALT+' cm':'Altura')+'</button></div>'+
-    (function(){var ps=parkStats(d),f=favStats(d);return '<p class="fine" style="margin:10px 0 0">✅ <b>'+ps.done+'</b> de '+ps.total+' hechas'+(f.t?' · ⭐ <b>'+f.d+'</b> de '+f.t+' imperdibles':'')+' · Tocá una atracción para ver sus opciones.</p>'})();
-  }
-  document.getElementById('controls').innerHTML=h;
+  }).join('')+'</div><div class="row2"><label>Fecha <input type="date" id="date" value="'+esc(d.date)+'"></label><button class="lnk" data-act="today" style="margin:0">Poner hoy</button></div>'+
+  '<div class="acts"><button class="btn" data-act="mclose">Listo</button><button class="btn ghost" data-act="rmday">'+(S.days.length>1?'Quitar este día':'Vaciar el día')+'</button></div>');
+}
+function nFilt(){return (U.hideDone?1:0)+(U.onlyFav?1:0)+(U.onlyLL?1:0)+(U.short?1:0)+(U.noClosed?1:0)+(ALT?1:0)}
+function renderControls(){
+  var el=document.getElementById('controls'),d=cur();
+  if(U.view!=='rides'){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  var n=nFilt(),ps=parkStats(d),f=favStats(d);
+  var opts=[['rec','Recomendadas'],['wait','Menor espera'],['waitmax','Mayor espera'],['near','Cerca de mí'],['zone','Por zona']];
+  el.innerHTML='<input type="search" id="q" placeholder="Buscar atracción…" value="'+esc(U.q)+'" aria-label="Buscar atracción">'+
+  '<div class="crow"><label class="tsel"><span>Ordenar</span><select id="sortsel" aria-label="Ordenar atracciones">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(U.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
+  '<button class="pill'+(n?' on':'')+'" data-act="filters" aria-haspopup="dialog">Filtros'+(n?' · '+n:'')+'</button></div>'+
+  '<p class="fine" style="margin:10px 0 0">✅ <b>'+ps.done+'</b> de '+ps.total+' hechas'+(f.t?' · ⭐ <b>'+f.d+'</b> de '+f.t+' imperdibles':'')+'</p>';
+}
+function filtModal(){
+  U.modal='filt';
+  var row=function(k,t,s){return '<button class="frow'+(U[k]?' on':'')+'" data-act="filt" data-k="'+k+'" role="switch" aria-checked="'+(!!U[k])+'"><span><b>'+t+'</b><small>'+s+'</small></span><i aria-hidden="true">'+(U[k]?'✓':'')+'</i></button>'};
+  capShow('<h2>Filtros</h2>'+row('hideDone','Sin hacer','Oculta las que ya hiciste')+row('onlyFav','⭐ Imperdibles','Solo las que marcaste con estrella')+row('onlyLL','⚡ Con Lightning Lane','Solo las que lo ofrecen')+row('short','🟢 Espera corta','20 minutos o menos en este momento')+row('noClosed','Abiertas ahora','Oculta las cerradas o con falla')+
+  '<button class="frow'+(ALT?' on':'')+'" data-act="alt"><span><b>📏 Altura</b><small>'+(ALT?'Hasta '+ALT+' cm':'Oculta las que piden más altura')+'</small></span><i aria-hidden="true">'+(ALT?'✓':'›')+'</i></button>'+
+  '<div class="acts"><button class="btn" data-act="mclose">Ver atracciones</button>'+(nFilt()?'<button class="btn ghost" data-act="filtclr">Quitar filtros</button>':'')+'</div>');
 }
 function renderTabs(){
   var n=count(cur());
-  document.getElementById('tabs').innerHTML=
-  '<button class="ntab'+(U.view==='rides'?' on':'')+'" data-act="tab" data-v="rides"><span aria-hidden="true">🎢</span>Atracciones</button>'+
-  '<button class="ncap" data-act="cap" aria-label="Cargar reservas desde capturas de la app de Disney"><span class="nci" aria-hidden="true">📷</span><span class="ncl">Reservas</span></button>'+
-  '<button class="ntab'+(U.view==='plan'?' on':'')+'" data-act="tab" data-v="plan"><span aria-hidden="true">📋</span><i style="font-style:normal">Mi plan'+(n?'<b class="cnt">'+n+'</b>':'')+'</i></button>';
+  var t=function(v,ic,lab){return '<button class="ntab'+(U.view===v?' on':'')+'" data-act="tab" data-v="'+v+'"'+(U.view===v?' aria-current="page"':'')+'><span aria-hidden="true">'+ic+'</span><i style="font-style:normal">'+lab+'</i></button>'};
+  document.getElementById('tabs').innerHTML=t('hoy','🏠','Hoy')+t('rides','🎢','Atracciones')+t('plan','📋','Mi plan'+(n?'<b class="cnt">'+n+'</b>':''));
 }
-function renderHint(){
-  var done=false;try{done=!!localStorage.getItem(HK)}catch(e){}
-  var el=document.getElementById('hint');
-  if(done){el.innerHTML='';return}
-  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
-  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
-  var inst=standalone?'':'<p><b>Tenerla como app:</b> '+(ios?'tocá el botón Compartir (el cuadrado con la flecha) y elegí «Agregar a inicio».':'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>';
-  el.innerHTML='<section class="card hint"><h2>Cómo se usa</h2><ol><li>Elegí el parque y tocá <b>＋ Plan</b> en lo que quieras hacer: queda en <b>Mi plan</b> (abajo a la derecha).</li><li>Tocá una atracción para ver sus opciones: hora, Lightning Lane, «Ya la hice», aviso de fila y cómo llegar.</li><li>Las que ya hiciste quedan en verde con un ✓.</li><li>¿Ya reservaste Lightning Lane? Tocá 📷 y subí capturas de «Mis planes» de la app de Disney.</li></ol>'+inst+'<button class="btn" data-act="hintok">Entendido</button></section>';
+function renderHint(){document.getElementById('hint').innerHTML=''}
+/* ---- Arranque guiado ---- */
+var OB=false;try{OB=localStorage.getItem('pj_ob_v1')==='1'}catch(e){}
+function obEnd(){OB=true;try{localStorage.setItem('pj_ob_v1','1')}catch(e){}}
+function nextIso(iso){var p=iso.split('-').map(Number),x=new Date(p[0],p[1]-1,p[2]+1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function obStep(n){
+  var d=cur(),paso='<p class="fine" style="margin:0 0 4px">Paso '+n+' de 3</p>',skip='<div><button class="lnk" data-act="obskip" style="margin:6px 0 0">Saltar</button></div>';
+  U.modal='ob';
+  if(n===1)capShow(paso+'<h2>¡Hola! Armemos tu día</h2><p>¿A qué parque vas?</p><div class="parks">'+PARKS.map(function(p){return '<button class="park" data-act="obpark" data-park="'+p.id+'">'+p.emoji+' '+p.name+'</button>'}).join('')+'</div>'+skip);
+  else if(n===2){
+    var t=todayOrl(),tm=t?nextIso(t):'';
+    capShow(paso+'<h2>¿Qué día vas a '+esc(PK[d.park].name)+'?</h2><div class="acts">'+(t?'<button class="btn" data-act="obdate" data-d="'+t+'">Hoy · '+fmtDate(t)+'</button><button class="btn ghost" data-act="obdate" data-d="'+tm+'">Mañana · '+fmtDate(tm)+'</button>':'')+'</div><div class="row2"><label>Otro día <input type="date" id="obd"></label><button class="btn ghost" data-act="obdate" data-d="">Seguir</button></div>'+skip);
+  }else capShow(paso+'<h2>¿Ya reservaste Lightning Lane?</h2><p>Si ya tenés reservas en la app de Disney, abrí <b>«Mis planes»</b>, sacá una captura de pantalla y subila: cargo las atracciones y los horarios por vos.</p><div class="acts"><button class="btn" data-act="obcap">📷 Subir capturas</button><button class="btn ghost" data-act="obrides">Todavía no: elegir atracciones</button></div>');
 }
 function renderRides(day){
   var p=PK[day.park],q=U.q.trim(),h=liveBar(p.id);
   if(p.notes.length)h+='<details class="pnote"><summary>ℹ️ Cierres y obras en este parque ('+p.notes.length+')</summary>'+p.notes.map(function(n){return '<p>• '+esc(n)+'</p>'}).join('')+'</details>';
   h+=showsHtml(day);
+  if(U.sort==='rec'){
+    var rc=[];p.lands.forEach(function(l){l.rides.forEach(function(r){if(passes(r))rc.push(r)})});
+    rc.sort(function(a,b){return recKey(a,day)-recKey(b,day)||(a.name<b.name?-1:1)});
+    if(!rc.length)return h+'<div class="empty">No hay atracciones con ese filtro.</div>'+infoBlock();
+    return h+'<section class="land"><div class="lhead" style="cursor:default"><span>Recomendadas para vos</span><small>'+rc.length+'</small></div><p class="fine" style="margin:0;padding:8px 14px 0">Primero lo de tu plan y tus imperdibles; después, de menor a mayor espera.</p><div class="lbody">'+rc.map(function(r){return rideRow(r,day,true)}).join('')+'</div></section>'+infoBlock();
+  }
   if(U.sort==='near'){
     var nr=[];p.lands.forEach(function(l){l.rides.forEach(function(r){if(passes(r))nr.push(r)})});
     nr.sort(byNear);
@@ -1450,13 +1488,54 @@ function readImport(t){
   return days.length?days:null;
 }
 function waUrl(msg){return 'https://wa.me/?text='+encodeURIComponent(msg)}
+function recKey(r,day){
+  var e=liveOf(r),w=(e&&e.wait!=null)?e.wait:999,it=day.items[r.id];
+  if(isDown(r))return 400000+w;
+  if(dn(day,r.id))return 300000+w;
+  if(it){var m=toMin(it.time);return m===null?2000:m}
+  if(isFav(day,r.id))return 100000+w;
+  return 200000+w;
+}
+function shareSheet(){
+  var d=cur(),msg=dayMsg(d),multi=S.days.filter(function(x){return count(x)>0}).length>1;
+  U.modal='share';
+  capShow('<h2>Compartir</h2>'+
+  '<button class="frow" data-act="sala2"><span><b>👥 En vivo con mi grupo</b><small>Recomendado: todos ven y editan el mismo plan al instante</small></span><i aria-hidden="true">›</i></button>'+
+  (msg?'<a class="frow" href="'+waUrl(msg)+'" target="_blank" rel="noopener"><span><b>💬 Mandar el plan por WhatsApp</b><small>Un mensaje con las atracciones y los horarios</small></span><i aria-hidden="true">›</i></a>'+
+  '<button class="frow" data-act="copy"><span><b>📋 Copiar el plan como texto</b><small>Para pegarlo donde quieras</small></span><i aria-hidden="true">›</i></button>':'<p class="fine">Cuando sumes atracciones a tu plan vas a poder mandarlo por WhatsApp.</p>')+
+  (multi?'<button class="frow" data-act="copyall"><span><b>📋 Copiar todos los días</b><small>El plan completo del viaje</small></span><i aria-hidden="true">›</i></button>':'')+
+  (Object.keys(d.done||{}).length?'<button class="frow" data-act="resumen"><span><b>🌙 Resumen del día</b><small>Lo que hicieron hoy, para el grupo</small></span><i aria-hidden="true">›</i></button>':'')+
+  '<div class="acts"><button class="btn ghost" data-act="mclose">Cerrar</button></div>');
+}
+function renderHoy(day){
+  var L=planList(day),xs=day.xs||{},has=L.length||Object.keys(xs).length||Object.keys(day.done||{}).length;
+  if(!has){
+    var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+    return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(PK[day.park].name)+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane. Después te voy diciendo qué conviene hacer en cada momento.</p><div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+nowHtml(day)+
+    (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».':'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
+  }
+  var n=nowMin(),rows=[];
+  L.forEach(function(x){if(!dn(day,x.r.id))rows.push({k:x.it.time||'99:99',x:x})});
+  Object.keys(xs).forEach(function(k){var s=toMin(xs[k].t);if(!isToday(day)||n===null||s===null||s>=n-15)rows.push({k:xs[k].t,s:xs[k]})});
+  rows.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0});
+  var list=rows.slice(0,5).map(function(o){
+    if(o.s)return '<div class="hr"><span class="ht">'+o.s.t+'</span><span class="hn"><b>🎆 '+esc(o.s.n)+'</b></span></div>';
+    var r=o.x.r,it=o.x.it;
+    return '<div class="hr"><span class="ht">'+(it.time||'—')+'</span><button class="hn" data-act="goplan" data-id="'+r.id+'"><b>'+(it.ll?'⚡ ':'')+esc(r.name)+'</b><small>'+(it.end?'hasta '+it.end+' · ':'')+esc(r.land)+'</small></button>'+(it.ll?'':waitPill(r))+'<button class="pdone sm" data-act="done" data-id="'+r.id+'" aria-label="Marcar como hecha: '+esc(r.name)+'">✓</button></div>';
+  }).join(''),f=favStats(day);
+  return nowHtml(day)+
+  '<section class="card"><div class="ch"><h2 class="h2">Lo que sigue en tu plan</h2><button class="lnk" data-act="tab" data-v="plan" style="margin:0">Ver todo'+(rows.length>5?' ('+rows.length+')':'')+'</button></div>'+
+  (list||'<p class="fine" style="margin:8px 0 0">🎉 No te queda nada pendiente. <button class="lnk" data-act="tab" data-v="rides" style="margin:0;min-height:36px">Sumar atracciones</button></p>')+'</section>'+
+  '<section class="card sum">'+progHtml(day)+(f.t?'<p class="fine" style="margin:8px 0 0">⭐ Imperdibles: <b>'+f.d+'</b> de '+f.t+'</p>':'')+'</section>'+
+  '<div class="acts" style="margin-top:0"><button class="btn ghost" data-act="cap">📷 Cargar reservas</button><button class="btn ghost" data-act="sala">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div>';
+}
 function renderPlan(day){
   var L=planList(day),prog=progHtml(day),hasX=Object.keys(day.xs||{}).length>0;
-  var live='<div class="acts"><button class="btn cap" data-act="sala">👥 '+(SY?'Plan compartido en vivo · '+SY.code:'Compartir en vivo con otro celu')+'</button></div>';
-  if(!L.length&&!hasX)return '<div class="empty"><b>Tu plan de este día está vacío.</b><br>Sumá atracciones con el botón «＋ Plan» o subí una captura de tus reservas.<div class="acts" style="justify-content:center"><button class="btn" data-act="tab" data-v="rides">Elegir atracciones</button><button class="btn cap" data-act="cap" style="width:auto">📷 Subir mis reservas</button></div></div><div class="card sum">'+prog+'</div>'+live;
-  var w=warnings(day),msg=dayMsg(day),withItems=S.days.filter(function(d){return count(d)>0}).length,e=estimate(day),canShare=!!navigator.share;
+  var top='<div class="acts" style="margin:0 0 10px"><button class="btn ghost" data-act="cap">📷 Cargar reservas</button><button class="btn ghost" data-act="sala">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div>';
+  if(!L.length&&!hasX)return '<div class="empty"><b>Tu plan de este día está vacío.</b><br>Sumá atracciones con el botón «＋ Plan» o subí una captura de tus reservas.<div class="acts" style="justify-content:center"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></div>';
+  var w=warnings(day),e=estimate(day);
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});
-  return '<p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
+  return top+'<p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
   (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
   showsPlan(day)+
   '<div>'+pend.map(planCard).join('')+'</div>'+
@@ -1464,19 +1543,11 @@ function renderPlan(day){
   (dne.length?'<h3>✅ Ya hechas ('+dne.length+')</h3><div>'+dne.map(planCard).join('')+'</div>':'')+
   '<div class="card sum" style="margin-top:14px">'+prog+'<div class="stats"><div><b>'+e.n+'</b><span>por hacer</span></div><div><b>⚡ '+e.ll+'</b><span>con Lightning Lane</span></div><div><b>'+(e.have?'~'+fmtMin(e.mins):'—')+'</b><span>de filas</span></div></div>'+
   '<p class="fine" style="margin-bottom:0">'+(e.have?'Filas estimadas con las esperas de ahora (con Lightning Lane contamos ~5 min). '+(e.unk?'Sin dato en '+e.unk+'. ':''):'Cuando carguen las esperas en vivo vas a ver el tiempo estimado de filas.')+'</p></div>'+
-  '<div class="card"><h2 style="margin:0;font-size:15px">Compartir el plan</h2>'+
-  '<div class="acts"><a class="btn wa" id="wal" href="'+waUrl(msg)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a>'+(Object.keys(day.done||{}).length?'<button class="btn ghost" data-act="resumen">🌙 Resumen del día</button>':'')+'</div>'+live+
-  '<details class="more"><summary>Más opciones</summary>'+
-  '<input type="text" id="ptitle" maxlength="60" placeholder="Nombre del plan (opcional), ej: Familia Pérez" value="'+esc(day.title||'')+'" aria-label="Nombre del plan">'+
-  '<div class="acts">'+(canShare?'<button class="btn ghost" data-act="share">Compartir por otra app</button>':'')+
-  '<button class="btn ghost" data-act="copy">Copiar el mensaje</button><button class="btn ghost" data-act="link">🔗 Copiar link del plan</button>'+
-  (withItems>1?'<button class="btn ghost" data-act="copyall">Copiar todos los días</button><button class="btn ghost" data-act="linkall">🔗 Link de todos los días</button>':'')+'</div>'+
-  '<p class="fine">El link abre una copia del plan en otro celu (se suma a sus días, no pisa nada). Para verlo los dos al mismo tiempo, usá «Compartir en vivo».</p>'+
-  '<h3 style="margin-top:8px">Así se ve el mensaje</h3><pre class="msg" id="msg">'+esc(msg)+'</pre></details></div>';
+  '<details class="more"><summary>Ponerle nombre al plan</summary><input type="text" id="ptitle" maxlength="60" placeholder="Ej: Familia Pérez" value="'+esc(day.title||'')+'" aria-label="Nombre del plan"><p class="fine">Aparece arriba del mensaje cuando lo compartís.</p></details>';
 }
 function renderBody(){
   var d=cur();
-  document.getElementById('body').innerHTML=U.view==='rides'?renderRides(d):renderPlan(d);
+  document.getElementById('body').innerHTML=U.view==='rides'?renderRides(d):(U.view==='plan'?renderPlan(d):renderHoy(d));
   renderAlerts();
 }
 function renderAll(){renderDaybar();renderHint();renderControls();renderTabs();renderBody()}
@@ -1517,13 +1588,14 @@ document.addEventListener('click',function(e){
     U.open=U.open===el.dataset.id?null:el.dataset.id;renderBody();
   }else if(a==='llt'){
     var it=d.items[el.dataset.id];if(it){it.ll=!it.ll;save();renderBody()}
-  }else if(a==='park'){d.park=el.dataset.park;U.q='';U.open=null;save();renderAll();liveIfStale()}
-  else if(a==='day'){S.cur=el.dataset.day;U.open=null;save();renderAll();liveIfStale()}
+  }else if(a==='park'){d.park=el.dataset.park;U.q='';U.open=null;save();renderAll();liveIfStale();if(U.modal==='day')dayModal()}
+  else if(a==='day'){if(el.dataset.day===S.cur){dayModal();return}S.cur=el.dataset.day;U.open=null;save();renderAll();liveIfStale()}
   else if(a==='addday'){
     var nd=newDay(d.park,'');
     if(d.date){var p=d.date.split('-').map(Number),x=new Date(p[0],p[1]-1,p[2]+1);nd.date=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
-    S.days.push(nd);S.cur=nd.id;save();U.view='rides';renderAll();
+    S.days.push(nd);S.cur=nd.id;U.open=null;save();renderAll();dayModal();
   }else if(a==='rmday'){
+    mHide();
     if(S.days.length>1){
       var idx=S.days.indexOf(d);U.undo={kind:'day',day:d,idx:idx};
       S.days=S.days.filter(function(x){return x.id!==d.id});S.cur=S.days[Math.max(0,idx-1)].id;
@@ -1547,7 +1619,18 @@ document.addEventListener('click',function(e){
     if(U.closed[key]){U.closed[key]=false;renderBody()}
     var t=document.getElementById('land-'+pk.id+'-'+i);if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'});
   }
-  else if(a==='filt'){U[el.dataset.k]=!U[el.dataset.k];renderControls();renderBody()}
+  else if(a==='filt'){U[el.dataset.k]=!U[el.dataset.k];renderControls();renderBody();if(U.modal==='filt')filtModal()}
+  else if(a==='filters'){filtModal()}
+  else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=false;ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
+  else if(a==='alx'){U.alx=!U.alx;renderAlerts()}
+  else if(a==='today'){d.date=todayOrl();save();renderAll();dayModal()}
+  else if(a==='goplan'){U.view='plan';U.open=el.dataset.id;renderControls();renderTabs();renderBody();window.scrollTo(0,0)}
+  else if(a==='sala2'){salaModal()}
+  else if(a==='obpark'){d.park=el.dataset.park;save();renderAll();liveIfStale();obStep(2)}
+  else if(a==='obdate'){var od=el.dataset.d||((document.getElementById('obd')||{}).value||'');if(!/^\d{4}-\d\d-\d\d$/.test(od)){toast('Elegí una fecha');return}d.date=od;save();renderAll();obStep(3)}
+  else if(a==='obcap'){obEnd();mHide();CAPAPP=false;var oc=document.getElementById('capfile');oc.value='';oc.click()}
+  else if(a==='obrides'){obEnd();mHide();U.view='rides';renderControls();renderTabs();renderBody()}
+  else if(a==='obskip'){obEnd();mHide()}
   else if(a==='near'){nearToggle()}
   else if(a==='done'){markDone(d,el.dataset.id,1)}
   else if(a==='undone'){markDone(d,el.dataset.id,-1)}
@@ -1587,7 +1670,7 @@ document.addEventListener('click',function(e){
   else if(a==='pushoff'){pushOff()}
   else if(a==='pushno'){PUSHASK=true;try{localStorage.setItem('pj_pushask_v1','1')}catch(e){}renderAlerts()}
   else if(a==='capgo'){mHide();CAPAPP=false;var cg=document.getElementById('capfile');cg.value='';cg.click()}
-  else if(a==='sala'){salaModal()}
+  else if(a==='sala'){if(SY)salaModal();else shareSheet()}
   else if(a==='synew'){syCreate()}
   else if(a==='syjoin'){syJoin((document.getElementById('syin')||{}).value)}
   else if(a==='syjoinok'){var jc=SYS.pendJoin;SYS.pendJoin='';mHide();syJoin(jc)}
@@ -1599,7 +1682,8 @@ document.addEventListener('change',function(e){
   var el=e.target,a=el.dataset&&el.dataset.act,d=cur();
   if(el.id==='capfile'){var fl=[].slice.call(el.files||[]);if(fl.length)capStart(fl,CAPAPP);CAPAPP=false;return}
   if(el.dataset&&el.dataset.cap){var kk=el.dataset.k;if(el.checked)delete CAPOFF[kk];else CAPOFF[kk]=1;return}
-  if(el.id==='date'){d.date=el.value;save();renderDaybar();return}
+  if(el.id==='date'){d.date=el.value;save();renderDaybar();renderBody();return}
+  if(el.id==='sortsel'){var sv=el.value;if(sv==='near'&&!GEO){nearToggle();return}U.sort=sv;renderControls();renderBody();return}
   if(a==='time'&&d.items[el.dataset.id]){d.items[el.dataset.id].time=el.value;delete d.items[el.dataset.id].end;save();renderBody()}
 });
 document.addEventListener('input',function(e){
@@ -1613,9 +1697,9 @@ document.addEventListener('input',function(e){
   }
 });
 function tick(){
-  try{document.getElementById('clock').textContent='Orlando '+new Intl.DateTimeFormat('es-AR',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){}
+  try{document.getElementById('clock').textContent='🕑 '+new Intl.DateTimeFormat('es-AR',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){}
 }
-tick();setInterval(function(){tick();if(!document.hidden)renderAlerts()},30000);
+tick();setInterval(function(){tick();if(document.hidden)return;if(U.view==='hoy'&&document.getElementById('cmodal').hidden)renderBody();else renderAlerts()},30000);
 /* ---- Cargar reservas desde capturas de la app de Disney (1 o varias) ---- */
 var CAP=null,CAPRES=[],CAPOFF={},CAPAPP=false,CAPTOK=0,CAPSEEN=false;try{CAPSEEN=localStorage.getItem('pj_capok_v1')==='1'}catch(e){}
 function hhmmNorm(t){
@@ -1867,6 +1951,8 @@ if(/^#s=/.test(location.hash)){
   }
 }
 renderAll();renderSy();if(SY)syncNow();pushSync();
+if(S.days.some(dayHas)||SY)obEnd();
+else if(!OB&&document.getElementById('cmodal').hidden&&document.getElementById('imodal').hidden)obStep(1);
 /* si el navegador perdió lo guardado, se recupera de la copia espejo */
 if(!hasItems(S)){idbGet(function(v){
   var o=null;try{o=fixState(JSON.parse(v))}catch(e){}
