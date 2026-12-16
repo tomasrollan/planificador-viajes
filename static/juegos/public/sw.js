@@ -1,6 +1,6 @@
 /* Guarda la app para que abra sin señal o con poca señal. Las esperas en vivo y las fotos siguen necesitando internet. */
-var C='pj-juegos-v15';
-var SHELL=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+var C='pj-juegos-v17';
+var SHELL=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','badge-96.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}));
 });
@@ -24,7 +24,7 @@ self.addEventListener('fetch',function(e){
 });
 /* Notificaciones: llega un aviso vacío y acá se pide el texto. */
 self.addEventListener('push',function(e){
-  var show=function(x){return self.registration.showNotification(x.title,{body:x.body,tag:x.tag,icon:'icon-192.png',badge:'icon-192.png',renotify:true})};
+  var show=function(x){return self.registration.showNotification(x.title,{body:x.body,tag:x.tag,icon:'icon-192.png',badge:'badge-96.png',renotify:true})};
   e.waitUntil(self.registration.pushManager.getSubscription().then(function(s){
     if(!s)throw new Error('sin suscripción');
     return fetch('/api/push/msg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})}).then(function(r){return r.json()});
