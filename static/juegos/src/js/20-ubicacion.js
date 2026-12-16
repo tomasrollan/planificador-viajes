@@ -107,7 +107,7 @@ function waitPill(r){
   if(x.status==='REFURBISHMENT')return '<span class="w wx">Refurbishment</span>';
   if(x.wait==null)return '';
   var c=x.wait<=20?'wg':(x.wait<=45?'wy':'wr');
-  return '<span class="w '+c+'">⏱ '+x.wait+' min</span>';
+  return '<span class="w '+c+'">⏱ Fila '+x.wait+' min</span>';
 }
 function liveInfo(r){
   var L=LIVE[r.park],x=L&&L.data&&L.data[r.id];if(!x)return '';

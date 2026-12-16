@@ -3,6 +3,23 @@ var HMIN={'The Barnstormer':89,'Big Thunder Mountain Railroad':97,'Seven Dwarfs 
  'Guardians of the Galaxy: Cosmic Rewind':107,'Mission: SPACE':102,"Soarin' Around the World":102,'Test Track':102,
  'Alien Swirling Saucers':81,'Millennium Falcon: Smugglers Run':97,"Rock 'n' Roller Coaster Starring The Muppets":122,'Slinky Dog Dash':97,'Star Tours - The Adventure Continues':102,'Star Wars: Rise of the Resistance':102,'The Twilight Zone Tower of Terror':102,
  'Avatar Flight of Passage':112,'Expedition Everest - Legend of the Forbidden Mountain':112,'Kali River Rapids':97};
+/* Cuánto lleva cada atracción una vez que entrás: [minutos del recorrido o show, minutos extra de embarque o pre-show].
+   Recorridos según la lista de wdwinfo.com (revisada el 16/12/2026); el extra y las que no están en esa lista son estimaciones propias. */
+var DUR={'Walt Disney World Railroad':[20,2],'Main Street Vehicles':[5,2],'Jungle Cruise':[9,2],'Pirates of the Caribbean':[9,2],'The Magic Carpets of Aladdin':[2,3],"Walt Disney's Enchanted Tiki Room":[10,3],'Swiss Family Treehouse':[13,0],
+ 'Big Thunder Mountain Railroad':[4,2],"Tiana's Bayou Adventure":[11,2],'Country Bear Musical Jamboree':[12,3],'Haunted Mansion':[8,3],'The Hall of Presidents':[22,3],"Peter Pan's Flight":[3,2],'Seven Dwarfs Mine Train':[3,2],
+ "it's a small world":[11,2],'Dumbo the Flying Elephant':[2,3],'Mad Tea Party':[2,3],"Mickey's PhilharMagic":[12,3],'The Barnstormer':[1,3],'The Many Adventures of Winnie the Pooh':[3,2],'Under the Sea - Journey of The Little Mermaid':[6,2],
+ 'Prince Charming Regal Carrousel':[2,3],'Enchanted Tales with Belle':[20,3],'Space Mountain':[3,2],'TRON Lightcycle / Run':[2,4],"Buzz Lightyear's Space Ranger Spin":[4,2],'Monsters, Inc. Laugh Floor':[11,4],'Tomorrowland Speedway':[5,2],
+ 'Astro Orbiter':[2,4],'Tomorrowland Transit Authority PeopleMover':[10,1],"Walt Disney's Carousel of Progress":[21,2],
+ 'Spaceship Earth':[15,2],'Disney & Pixar Short Film Festival':[18,2],'Journey Into Imagination with Figment':[11,2],'Guardians of the Galaxy: Cosmic Rewind':[4,8],'Test Track':[4,4],'Mission: SPACE':[6,5],"Soarin' Around the World":[5,4],
+ 'Living with the Land':[14,2],'The Seas with Nemo & Friends':[4,2],'Turtle Talk with Crush':[15,3],'Journey of Water, Inspired by Moana':[10,0],'Awesome Planet':[10,2],'Frozen Ever After':[5,2],"Remy's Ratatouille Adventure":[5,2],
+ 'Gran Fiesta Tour Starring The Three Caballeros':[8,2],'Beauty and the Beast Sing-Along':[15,2],'Reflections of China':[13,2],'The American Adventure':[29,3],'Canada Far and Wide':[12,2],
+ "Mickey & Minnie's Runaway Railway":[5,3],"Rock 'n' Roller Coaster Starring The Muppets":[2,3],'The Twilight Zone Tower of Terror':[5,5],'Beauty and the Beast - Live on Stage':[30,3],'Fantasmic!':[30,5],'Disney Villains: Unfairly Ever After':[20,3],
+ 'Star Tours - The Adventure Continues':[5,3],'Indiana Jones Epic Stunt Spectacular!':[30,3],'For the First Time in Forever: A Frozen Sing-Along Celebration':[30,3],'Vacation Fun (Mickey Shorts Theater)':[10,2],'Star Wars: Rise of the Resistance':[18,0],
+ 'Millennium Falcon: Smugglers Run':[5,5],'Slinky Dog Dash':[2,2],'Toy Story Mania!':[8,2],'Alien Swirling Saucers':[2,3],'The Little Mermaid - A Musical Adventure':[17,3],'Disney Jr. Mickey Mouse Clubhouse Live!':[22,3],
+ 'Zootopia: Better Zoogether!':[10,3],'Kilimanjaro Safaris':[19,3],'Festival of the Lion King':[30,3],'Wildlife Express Train':[7,2],'Expedition Everest - Legend of the Forbidden Mountain':[3,2],'Kali River Rapids':[4,2],
+ 'Finding Nemo: The Big Blue... and Beyond!':[30,3],'Feathered Friends in Flight!':[25,3],'Avatar Flight of Passage':[5,10],"Na'vi River Journey":[5,2],'The Animation Experience at Conservation Station':[25,2]};
+function durOf(r){var x=DUR[r.name];return x?x[0]+x[1]:0}
+function durTxt(r){var n=durOf(r);return n?' · dura ~'+n+' min':''}
 function hmin(r){return HMIN[r.name]||0}
 /* Intensidad orientativa: 3 fuerte, 2 media, 1 baja, 0 no aplica (shows, senderos, personajes) */
 var INT3={'The Twilight Zone Tower of Terror':1,'Mission: SPACE':1},INT2={'Mad Tea Party':1,'Astro Orbiter':1,'The Magic Carpets of Aladdin':0,'Dumbo the Flying Elephant':0};
@@ -62,7 +79,7 @@ function whatNow(day){
   if(soon){
     var fit=cs.filter(function(c){
       var back=(!hop&&LOC[c.r.id]&&LOC[soon.r.id])?walkMin(dist(LOC[c.r.id],LOC[soon.r.id])):5;
-      c.cost=(c.walk||0)+c.wait+8+back;return c.cost<=soon.d-hop;
+      c.cost=(c.walk||0)+c.wait+(durOf(c.r)||8)+back;return c.cost<=soon.d-hop;
     }).sort(rank);
     return {kind:fit.length?'fit':'nofit',w:soon,list:fit.slice(0,12)};
   }
@@ -71,7 +88,7 @@ function whatNow(day){
 }
 function goBtn(r,txt){return LOC[r.id]?'<a class="mini" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="'+mapsUrl(r)+'" target="_blank" rel="noopener">'+(txt||'🧭 Ir')+'</a>':''}
 function candRow(c,day){
-  return '<div class="sgr"><div class="t"><b>'+(c.fav?'★ ':'')+esc(c.r.name)+'</b><span class="sub">'+waitPill(c.r)+(distTxt(c.r)?' '+distTxt(c.r):'')+(c.inPlan?' · en tu plan':'')+'</span></div>'+
+  return '<div class="sgr"><div class="t"><b>'+(c.fav?'★ ':'')+esc(c.r.name)+'</b><span class="sub">'+waitPill(c.r)+(distTxt(c.r)?' '+distTxt(c.r):'')+durTxt(c.r)+(c.inPlan?' · en tu plan':'')+'</span></div>'+
   (c.inPlan?'':'<button class="mini" data-act="sugadd" data-id="'+c.r.id+'">＋ Plan</button>')+goBtn(c.r)+'<button class="mini" data-act="done" data-id="'+c.r.id+'">✓ Hecha</button></div>';
 }
 function whyTxt(c){return 'es la de menos espera'+(POS?' sumando la caminata':'')+(c.fav?' y es una de tus imperdibles':(c.inPlan?' y está en tu plan':''))}
@@ -88,7 +105,7 @@ function nowHtml(day){
     h+=(w?'<p class="big">Tu próxima Lightning Lane: <b>'+esc(w.r.name)+'</b> a las '+w.it.time+' (en '+fmtMin(w.d)+').</p>':'')+'<p class="fine">Cuando carguen las esperas en vivo te digo qué conviene hacer.</p>';
   }else if(x.kind==='fit'){
     h+='<p class="big">Tenés <b>'+fmtMin(w.d)+'</b> hasta tu Lightning Lane de <b>'+esc(w.r.name)+'</b> ('+w.it.time+(w.r.park!==day.park?', en '+esc(PK[w.r.park].name)+': ya descuento 45 min del cambio de parque':'')+')'+(x.off?'. También te da para:':'. Te da para <b>'+esc(x.list[0].r.name)+'</b>: '+whyTxt(x.list[0])+'.')+'</p>'+x.list.map(function(c){return candRow(c,day)}).join('')+
-    '<p class="fine">Cuento la fila, unos 8 min de la atracción y la caminata de vuelta.</p>';
+    '<p class="fine">Cuento la fila, lo que dura cada atracción y la caminata de vuelta.</p>';
   }else if(x.kind==='nofit'){
     h+='<p class="big">Tenés <b>'+fmtMin(w.d)+'</b> hasta tu Lightning Lane de <b>'+esc(w.r.name)+'</b> ('+w.it.time+'). No te da para otra fila sin apurarte: buen momento para un snack, el baño o ir caminando tranquilos.</p><div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'</div>';
   }else if(x.kind==='free'){

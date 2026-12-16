@@ -53,7 +53,7 @@ function planCard(x){
   var r=x.r,it=x.it,day=cur(),n=dn(day,r.id),op=U.open===r.id;
   return '<div class="pc'+(n?' dn':'')+(op?' open':'')+'">'+
   '<button class="phead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'">'+icoHtml(r)+
-  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(!n&&distTxt(r)?' · '+distTxt(r):'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):waitPill(r))+intBadge(r)+'</span></button>'+
+  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(n?'':durTxt(r))+(!n&&distTxt(r)?' · '+distTxt(r):'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):waitPill(r))+intBadge(r)+'</span></button>'+
   '<button class="pdone'+(n?' on':'')+'" data-act="'+(n?'open':'done')+'" data-id="'+r.id+'" aria-label="'+(n?'Ver opciones de ':'Marcar como hecha: ')+esc(r.name)+'">'+(n>1?'×'+n:'✓')+'</button>'+
   (op?ctl(r,it):'')+'</div>';
 }

@@ -29,7 +29,7 @@ function rideRow(r,day,showLand){
   return '<div class="ride'+(sel?' sel':'')+(n?' dn':'')+(op?' open':'')+(off?' off':'')+'">'+
   '<div class="rrow"><button class="rhead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'"'+(off?' disabled':'')+'>'+
   '<span class="icw">'+icoHtml(r)+(n?'<i class="okm" aria-hidden="true">✓</i>':'')+'</span>'+
-  '<span class="rtxt"><b>'+(fv?'<span class="st" title="Imperdible">★</span> ':'')+esc(r.name)+'</b><span class="sub">'+t[1]+(showLand?' · '+esc(r.land):'')+(distTxt(r)?' · '+distTxt(r):'')+'</span><span class="tags">'+
+  '<span class="rtxt"><b>'+(fv?'<span class="st" title="Imperdible">★</span> ':'')+esc(r.name)+'</b><span class="sub">'+t[1]+(showLand?' · '+esc(r.land):'')+durTxt(r)+(distTxt(r)?' · '+distTxt(r):'')+'</span><span class="tags">'+
   (off?'<span class="b b0">Cerrada</span>':(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':'')+waitPill(r)+resBadge(it)+intBadge(r)+(it&&it.ll?'':llBadge(r))+(hmin(r)?'<span class="b b0">📏 '+hmin(r)+' cm</span>':'')+(ac?'<span class="b b0">🔔 '+ac+' min</span>':''))+'</span></span></button>'+
   (off?'':'<button class="padd'+(sel?' on':'')+'" data-act="tog" data-id="'+r.id+'" aria-pressed="'+sel+'" aria-label="'+(sel?'Quitar de':'Agregar a')+' Mi plan: '+esc(r.name)+'">'+(sel?'✓ En plan':'＋ Plan')+'</button>')+'</div>'+
   (r.o.note?'<p class="rnote">'+esc(r.o.note)+'</p>':'')+

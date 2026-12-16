@@ -154,6 +154,13 @@ await prueba('«¿Qué hago ahora?» no sugiere lo reservado con Lightning Lane 
   assert.match(T(a.$('.pc.dn')), /fuera del plan/);
   assert.deepEqual(a.errs, []);
 });
+await prueba('«¿Qué hago ahora?» tiene en cuenta cuánto dura cada atracción', async () => {
+  // 40 min hasta el Lightning Lane: Jungle Cruise (25 de fila + 11 de paseo + 5 de vuelta) ya no entra; Mad Tea Party sí
+  const a = await abrir(dia({ 'mk__haunted-mansion': { time: tt(N + 40), ll: true } }));
+  const s = a.$$('.nowc .sgr b').map(T);
+  assert.ok(s.includes('Mad Tea Party')); assert.ok(!s.includes('Jungle Cruise'));
+  assert.match(T(a.$('.nowc .sgr .sub')), /dura ~5 min/);
+});
 await prueba('avisos de Lightning Lane y regla de Tier 1 solo antes de usar la primera', async () => {
   const items = { 'mk__big-thunder-mountain-railroad': { time: '09:00', ll: true }, 'mk__space-mountain': { time: tt(N + 20), end: tt(N + 80), ll: true } };
   const a = await abrir(dia(items));
@@ -179,6 +186,7 @@ await prueba('filtros, orden e intensidad', async () => {
   assert.equal(a.$('#sortsel').value, 'rec');
   a.$('#sortsel').value = 'waitmax'; a.$('#sortsel').dispatchEvent(new a.w.Event('change', { bubbles: true }));
   assert.equal(T(a.$('.ride .rtxt b')), 'TRON Lightcycle / Run');
+  assert.match(T(a.$('.ride .sub')), /dura ~6 min/); assert.match(T(a.$('.ride .w')), /Fila 70 min/);
   assert.match(T(a.$('.ride .bi3')), /Fuerte/);
   a.click(a.$('[data-act=filters]')); a.click(a.$('.frow[data-k=calm]')); a.click(a.$('[data-act=mclose]'));
   assert.equal(a.$$('.ride .bi3').length, 0); assert.match(T(a.$('[data-act=filters]')), /1/);
