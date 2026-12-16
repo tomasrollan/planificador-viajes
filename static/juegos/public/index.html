@@ -656,6 +656,10 @@ function byWait(a,b){
   function k(r){if(isDown(r))return 1e6;var e=liveOf(r);return (e&&e.wait!=null)?e.wait:9999}
   var ka=k(a),kb=k(b);if(ka!==kb)return ka-kb;return a.name<b.name?-1:1;
 }
+function byWaitMax(a,b){
+  function k(r){if(isDown(r))return -2;var e=liveOf(r);return (e&&e.wait!=null)?e.wait:-1}
+  var ka=k(a),kb=k(b);if(ka!==kb)return kb-ka;return a.name<b.name?-1:1;
+}
 function planList(day){
   return Object.keys(day.items).map(function(id){return {r:RIDES[id],it:day.items[id]}}).filter(function(x){return x.r}).sort(function(a,b){
     var ta=a.it.time||'99:99',tb=b.it.time||'99:99';
@@ -808,7 +812,8 @@ function renderControls(){
     h+='<div class="row2"><input type="search" id="q" placeholder="Buscar atracción…" value="'+esc(U.q)+'" aria-label="Buscar atracción"></div>'+
     '<div class="filters" role="group" aria-label="Filtros">'+
     '<button class="pill'+(U.sort==='near'?' on':'')+'" data-act="near" aria-pressed="'+(U.sort==='near')+'">📍 Cerca de mí</button>'+
-    '<button class="pill'+(U.sort==='wait'?' on':'')+'" data-act="sort" aria-pressed="'+(U.sort==='wait')+'">↕ Menor espera primero</button>'+
+    '<button class="pill'+(U.sort==='wait'?' on':'')+'" data-act="sort" data-k="wait" aria-pressed="'+(U.sort==='wait')+'">↕ Menor espera</button>'+
+    '<button class="pill'+(U.sort==='waitmax'?' on':'')+'" data-act="sort" data-k="waitmax" aria-pressed="'+(U.sort==='waitmax')+'">🔥 Mayor espera</button>'+
     '<button class="pill'+(U.onlyLL?' on':'')+'" data-act="filt" data-k="onlyLL" aria-pressed="'+U.onlyLL+'">⚡ Con Lightning Lane</button>'+
     '<button class="pill'+(U.short?' on':'')+'" data-act="filt" data-k="short" aria-pressed="'+U.short+'">🟢 Espera corta</button>'+
     '<button class="pill'+(U.noClosed?' on':'')+'" data-act="filt" data-k="noClosed" aria-pressed="'+U.noClosed+'">Sin cerradas</button>'+
@@ -850,6 +855,12 @@ function renderRides(day){
     all.sort(byWait);
     if(!all.length)return h+'<div class="empty">No hay atracciones con ese filtro.</div>'+infoBlock();
     return h+'<section class="land"><div class="lhead" style="cursor:default"><span>De menor a mayor espera</span><small>'+all.length+'</small></div><div class="lbody">'+all.map(function(r){return rideRow(r,day,true)}).join('')+'</div></section>'+infoBlock();
+  }
+  if(U.sort==='waitmax'){
+    var mx=[];p.lands.forEach(function(l){l.rides.forEach(function(r){if(passes(r))mx.push(r)})});
+    mx.sort(byWaitMax);
+    if(!mx.length)return h+'<div class="empty">No hay atracciones con ese filtro.</div>'+infoBlock();
+    return h+'<section class="land"><div class="lhead" style="cursor:default"><span>De mayor a menor espera</span><small>'+mx.length+'</small></div><p class="fine" style="margin:0;padding:8px 14px 0">Las de más fila son las que más ahorran con ⚡ Lightning Lane.</p><div class="lbody">'+mx.map(function(r){return rideRow(r,day,true)}).join('')+'</div></section>'+infoBlock();
   }
   var vis=[];
   p.lands.forEach(function(l,i){var rs=l.rides.filter(passes);if(rs.length)vis.push({l:l,i:i,rs:rs})});
@@ -998,7 +1009,7 @@ document.addEventListener('click',function(e){
   else if(a==='cap'||a==='capmore'){CAPAPP=(a==='capmore');var cf=document.getElementById('capfile');cf.value='';cf.click()}
   else if(a==='capok'){capApply()}
   else if(a==='capno'){capClose()}
-  else if(a==='sort'){U.sort=U.sort==='wait'?'zone':'wait';renderControls();renderBody()}
+  else if(a==='sort'){var sk=el.getAttribute('data-k')||'wait';U.sort=U.sort===sk?'zone':sk;renderControls();renderBody()}
   else if(a==='rmitem'){removeItem(d,el.dataset.id)}
   else if(a==='copy'){copyText(dayMsg(d))}
   else if(a==='copyall'){copyText(allMsg())}
