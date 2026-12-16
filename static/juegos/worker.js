@@ -117,8 +117,17 @@ export class Sala {
     let v = (await st.get('v')) || 0;
     if (req.method === 'GET') {
       if (!v) return json({ ok: false, error: 'nosala' }, 404);
-      if (Number(new URL(req.url).searchParams.get('v')) === v) return json({ ok: true, v, same: true });
-      return json({ ok: true, v, doc: JSON.parse(await st.get('doc')) });
+      const q = new URL(req.url).searchParams, c = q.get('c') || '', now = Date.now();
+      // Presencia: quién pidió el plan en los últimos 30 s (solo en memoria, no se guarda).
+      this.seen = this.seen || {};
+      if (c) this.seen[c] = { t: now, n: q.get('n') || '' };
+      const others = [];
+      for (const k of Object.keys(this.seen)) {
+        if (now - this.seen[k].t > 30000) delete this.seen[k];
+        else if (k !== c && others.length < 10) others.push(this.seen[k].n);
+      }
+      if (Number(q.get('v')) === v) return json({ ok: true, v, same: true, others });
+      return json({ ok: true, v, others, doc: JSON.parse(await st.get('doc')) });
     }
     const body = await req.json();
     if (req.method === 'POST') {
@@ -173,14 +182,167 @@ async function salaApi(req, env, url) {
   }
   const code = m[1].toUpperCase();
   if (!CODE_RE.test(code)) return json({ ok: false, error: 'nosala' }, 404);
-  if (req.method === 'GET') return stub(code).fetch('https://sala/?v=' + encodeURIComponent(url.searchParams.get('v') || ''));
+  if (req.method === 'GET') {
+    const c = (url.searchParams.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+    const n = (url.searchParams.get('n') || '').replace(/[<>"'&]/g, '').trim().slice(0, 20);
+    return stub(code).fetch('https://sala/?v=' + encodeURIComponent(url.searchParams.get('v') || '') + '&c=' + c + '&n=' + encodeURIComponent(n));
+  }
   if (req.method === 'PUT') return stub(code).fetch('https://sala/', { method: 'PUT', body: JSON.stringify({ base: Number(body.base) || 0, doc: body.doc }) });
   return json({ ok: false, error: 'Método no permitido' }, 405);
+}
+
+// ---- Notificaciones al celu (Web Push) ----
+// El celu se suscribe y manda qué quiere que le avisen: filas que bajan y horarios (Lightning Lane, shows).
+// Un Durable Object revisa cada 2 minutos y manda un push vacío; el service worker pide el texto a /api/push/msg.
+// Las claves VAPID se generan solas la primera vez y quedan guardadas en el Durable Object (nunca en el repo).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const utf8 = (t) => new TextEncoder().encode(t);
+function okEndpoint(u, env) {
+  try {
+    const x = new URL(u);
+    if (env && env.DEV_PUSH === '1' && x.hostname === '127.0.0.1') return true;
+    return x.protocol === 'https:' && PUSH_HOSTS.test(x.hostname);
+  } catch { return false; }
+}
+async function subKey(endpoint) {
+  const d = await crypto.subtle.digest('SHA-256', utf8(endpoint));
+  return 's:' + Array.from(new Uint8Array(d).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+
+export class Avisos {
+  constructor(state, env) { this.state = state; this.env = env; }
+  async vapid() {
+    let v = await this.state.storage.get('vapid');
+    if (!v) {
+      const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      v = { jwk: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)) };
+      await this.state.storage.put('vapid', v);
+    }
+    return v;
+  }
+  async jwt(aud, v) {
+    const enc = (o) => b64u(utf8(JSON.stringify(o)));
+    const data = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: this.env.PUSH_SUB || 'https://planificador-juegos.marktubetest.workers.dev' });
+    const key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    return data + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, utf8(data)));
+  }
+  async send(endpoint, v) {
+    const r = await fetch(endpoint, { method: 'POST', headers: { TTL: '900', Urgency: 'high', 'Content-Length': '0', Authorization: 'vapid t=' + (await this.jwt(new URL(endpoint).origin, v)) + ', k=' + v.pub } });
+    return r.status;
+  }
+  async fetch(req) {
+    const st = this.state.storage, path = new URL(req.url).pathname;
+    if (path === '/key') return json({ ok: true, key: (await this.vapid()).pub });
+    const body = await req.json(), id = await subKey(body.endpoint);
+    if (path === '/off') { await st.delete(id); return json({ ok: true }); }
+    if (path === '/msg') {
+      const s = await st.get(id), msgs = (s && s.pend) || [];
+      if (s && msgs.length) { s.pend = []; await st.put(id, s); }
+      return json({ ok: true, msgs });
+    }
+    const old = await st.get(id);
+    if (!old && (await st.list({ prefix: 's:', limit: 301 })).size > 300) return json({ ok: false, error: 'Demasiadas suscripciones' }, 429);
+    const prev = {};
+    ((old && old.alerts) || []).forEach((a) => { prev[a.eid + '|' + a.th] = a.armed; });
+    const s = {
+      endpoint: body.endpoint, upd: Date.now(), pend: (old && old.pend) || [],
+      alerts: body.alerts.map((a) => ({ park: a.park, eid: a.eid, name: a.name, th: a.th, armed: prev[a.eid + '|' + a.th] !== false })),
+      evs: body.evs,
+    };
+    await st.put(id, s);
+    // Próximo chequeo: enseguida si hay filas para vigilar; si solo hay horarios, justo a esa hora.
+    let next = s.alerts.length ? Date.now() + 45000 : Infinity;
+    s.evs.forEach((e) => { next = Math.min(next, e.at + 1000); });
+    const cur = await st.getAlarm();
+    if (next < Infinity && (!cur || next < cur)) await st.setAlarm(Math.max(next, Date.now() + 3000));
+    return json({ ok: true });
+  }
+  async alarm() {
+    const st = this.state.storage, now = Date.now();
+    let next = Infinity;
+    try {
+      const subs = await st.list({ prefix: 's:' }), parks = {}, live = {};
+      for (const [k, s] of subs) {
+        if (now - s.upd > 36 * 3600e3) { await st.delete(k); subs.delete(k); continue; }
+        s.alerts.forEach((a) => { parks[a.park] = 1; });
+      }
+      const base = this.env.LIVE_BASE || 'https://api.themeparks.wiki/v1';
+      await Promise.all(Object.keys(parks).map(async (p) => {
+        try {
+          const r = await fetch(base + '/entity/' + p + '/live');
+          if (!r.ok) return;
+          const m = {};
+          ((await r.json()).liveData || []).forEach((e) => { m[e.id] = e; });
+          live[p] = m;
+        } catch {}
+      }));
+      let v = null;
+      for (const [k, s] of subs) {
+        const msgs = [];
+        let dirty = false;
+        for (const a of s.alerts) {
+          const e = live[a.park] && live[a.park][a.eid];
+          if (!e) continue;
+          const w = e.queue && e.queue.STANDBY && e.queue.STANDBY.waitTime;
+          const hit = e.status === 'OPERATING' && typeof w === 'number' && w <= a.th;
+          if (hit && a.armed) { msgs.push({ title: '🔔 ' + a.name + ': ' + w + ' min de fila', body: 'Bajó a ' + w + ' min (pediste aviso con ' + a.th + ' o menos).', tag: 'al-' + a.eid }); a.armed = false; dirty = true; }
+          else if (!hit && !a.armed && (e.status !== 'OPERATING' || typeof w !== 'number' || w > a.th + 5)) { a.armed = true; dirty = true; }
+        }
+        const keep = [];
+        for (const ev of s.evs) {
+          if (ev.at > now) keep.push(ev);
+          else if (now - ev.at < 15 * 60000) msgs.push({ title: ev.title, body: ev.body, tag: ev.tag });
+        }
+        if (keep.length !== s.evs.length) { s.evs = keep; dirty = true; }
+        if (msgs.length) {
+          s.pend = (s.pend || []).concat(msgs).slice(-10); dirty = true;
+          v = v || (await this.vapid());
+          let code = 0;
+          try { code = await this.send(s.endpoint, v); } catch {}
+          if (code === 404 || code === 410) { await st.delete(k); continue; }
+        }
+        if (dirty) await st.put(k, s);
+        if (s.alerts.length) next = Math.min(next, Date.now() + 120000);
+        s.evs.forEach((e) => { next = Math.min(next, e.at + 1000); });
+      }
+    } catch { next = Math.min(next, Date.now() + 120000); }
+    if (next < Infinity) await st.setAlarm(Math.max(next, Date.now() + 3000));
+  }
+}
+
+async function pushApi(req, env, url) {
+  if (!env.AVISOS) return json({ ok: false, error: 'Las notificaciones no están configuradas' }, 503);
+  if (foreign(req, url)) return json({ ok: false, error: 'Origen no permitido' }, 403);
+  if (env.SALAS_LIMITER) {
+    const { success } = await env.SALAS_LIMITER.limit({ key: 'p:' + (req.headers.get('cf-connecting-ip') || 'anon') });
+    if (!success) return json({ ok: false, error: 'Demasiados pedidos, esperá un minuto' }, 429);
+  }
+  const stub = env.AVISOS.get(env.AVISOS.idFromName('main')), what = url.pathname.slice('/api/push/'.length);
+  if (what === 'key' && req.method === 'GET') return stub.fetch('https://avisos/key');
+  if (req.method !== 'POST' || !['sub', 'off', 'msg'].includes(what)) return json({ ok: false, error: 'Método no permitido' }, 405);
+  let b;
+  try { const t = await req.text(); if (t.length > 20000) throw 0; b = JSON.parse(t); } catch { return json({ ok: false, error: 'Pedido inválido' }, 400); }
+  if (!b || typeof b.endpoint !== 'string' || b.endpoint.length > 700 || !okEndpoint(b.endpoint, env)) return json({ ok: false, error: 'Suscripción inválida' }, 400);
+  const out = { endpoint: b.endpoint };
+  if (what === 'sub') {
+    const now = Date.now();
+    out.alerts = (Array.isArray(b.alerts) ? b.alerts : []).slice(0, 20)
+      .filter((a) => a && UUID.test(a.park) && UUID.test(a.eid) && Number(a.th) >= 1 && Number(a.th) <= 180)
+      .map((a) => ({ park: a.park, eid: a.eid, name: str(a.name, 80), th: Math.round(Number(a.th)) }));
+    out.evs = (Array.isArray(b.evs) ? b.evs : []).slice(0, 20)
+      .filter((e) => e && Number(e.at) > now - 60000 && Number(e.at) < now + 24 * 3600e3)
+      .map((e) => ({ at: Number(e.at), title: str(e.title, 90), body: str(e.body, 160), tag: str(e.tag, 60) }));
+  }
+  return stub.fetch('https://avisos/' + what, { method: 'POST', body: JSON.stringify(out) });
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/push/')) return pushApi(req, env, url);
     if (url.pathname === '/api/sala' || url.pathname.startsWith('/api/sala/')) return salaApi(req, env, url);
     if (url.pathname !== '/api/leer') return env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);

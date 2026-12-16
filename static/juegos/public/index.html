@@ -12,7 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#f7f9fd;--card:#fff;--ink:#0e1f45;--mut:#5a6b8c;--pri:#1a5fe0;--pri2:#0b3a9e;--gold:#f2b632;--line:#e0e8f5;--soft:#eaf1ff;--wa:#1a8f4a;--warn:#fff4d9;--warnink:#6b4a00;--sh:0 1px 3px rgba(14,31,69,.07),0 4px 14px rgba(14,31,69,.05)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -488,7 +489,7 @@ function parseLive(pid,json){
     for(var i=0;i<keys.length&&!e;i++)e=byKey[keys[i]];
     if(!e)return;
     var q=e.queue||{},st=q.STANDBY,rt=q.RETURN_TIME,pd=q.PAID_RETURN_TIME;
-    out[id]={status:e.status||'',wait:(st&&typeof st.waitTime==='number')?st.waitTime:null,
+    out[id]={eid:e.id||'',status:e.status||'',wait:(st&&typeof st.waitTime==='number')?st.waitTime:null,
       ret:rt?{state:rt.state,start:hhmm(rt.returnStart),end:hhmm(rt.returnEnd)}:null,
       paid:pd?{state:pd.state,price:(pd.price&&(pd.price.formatted||(pd.price.amount!=null?'$'+(pd.price.amount/100).toFixed(2):'')))||'',start:hhmm(pd.returnStart),end:hhmm(pd.returnEnd)}:null};
   });
@@ -504,8 +505,9 @@ function loadLive(pid){
     LIVE[pid]={ts:LIVE[pid]&&LIVE[pid].ts||0,data:LIVE[pid]&&LIVE[pid].data||null,err:true};
   }).then(function(){clearTimeout(to)});
 }
+function liveIfStale(){var L=LIVE[cur().park];if(!L||Date.now()-L.ts>120000)loadAllLive()}
 function loadAllLive(){
-  return Promise.all(Object.keys(API).map(loadLive)).then(function(){
+  return loadLive(cur().park).then(function(){
     watchLive();
     var a=document.activeElement;
     if(!(a&&(a.tagName==='SELECT'||a.id==='ptitle'||a.id==='altin'))){renderBody()}else renderAlerts();
@@ -682,6 +684,7 @@ function save(){
   try{localStorage.setItem(KEY,j)}catch(e){}
   idbPut(j);
   if(typeof syQueue==='function')syQueue();
+  if(typeof pushSync==='function')pushSync();
 }
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 function saveIfAny(){if(hasItems(S))save()}
@@ -871,6 +874,7 @@ function nowHtml(day){
 }
 var EVTS=[],PREVST={},ALHIT={};
 function watchLive(){
+  pushSync();
   var day=cur(),news=[];
   Object.keys(RIDES).forEach(function(id){
     var r=RIDES[id],e=liveOf(r);if(!e||!e.status)return;
@@ -907,14 +911,14 @@ function alertsHtml(day){
   });
   return h;
 }
-function renderAlerts(){var d=cur(),el=document.getElementById('alerts');if(el)el.innerHTML=alertsHtml(d)+nowHtml(d)}
+function renderAlerts(){var d=cur(),el=document.getElementById('alerts');if(el)el.innerHTML=alertsHtml(d)+pushNudge(d)+nowHtml(d)}
 function mHide(){document.getElementById('cmodal').hidden=true}
 function bellBtn(r,day){var c=day.al&&day.al[r.id];return '<button class="mini'+(c?' on':'')+'" data-act="bell" data-id="'+r.id+'">🔔 '+(c?'Aviso: '+c+' min o menos':'Avisarme si baja la fila')+'</button>'}
 function bellModal(id){
-  var r=RIDES[id];if(!r)return;var d=cur(),e=liveOf(r),c=d.al&&d.al[id];
+  var r=RIDES[id];if(!r)return;U.bell=id;var d=cur(),e=liveOf(r),c=d.al&&d.al[id];
   capShow('<h2>🔔 Avisarme si baja la fila</h2><p><b>'+esc(r.name)+'</b>'+(e&&e.wait!=null?' · ahora '+e.wait+' min':'')+'</p><p class="fine">Te aviso arriba de todo cuando la espera sea igual o menor a:</p><div class="opt">'+
   [15,20,30,45,60].map(function(m){return '<button class="tchip'+(c===m?' on':'')+'" data-act="alset" data-id="'+id+'" data-m="'+m+'">'+m+' min</button>'}).join('')+
-  '</div><p class="fine">Funciona con la app abierta: las esperas se actualizan cada 2 minutos.</p><div class="acts">'+(c?'<button class="btn ghost" data-act="alset" data-id="'+id+'" data-m="0">Quitar aviso</button>':'')+'<button class="btn ghost" data-act="mclose">Cerrar</button></div>');
+  '</div>'+pushLine()+'<div class="acts">'+(c?'<button class="btn ghost" data-act="alset" data-id="'+id+'" data-m="0">Quitar aviso</button>':'')+'<button class="btn ghost" data-act="mclose">Cerrar</button></div>');
 }
 function altModal(){
   capShow('<h2>📏 Filtro por altura</h2><p>¿Cuánto mide la persona más bajita del grupo? Oculto las atracciones que piden más altura.</p><div class="row2"><label>Altura en cm <input type="number" id="altin" inputmode="numeric" min="60" max="220" value="'+(ALT||'')+'" style="width:110px"></label></div>'+
@@ -1080,8 +1084,9 @@ function syncNow(){
   if(!SY)return;
   if(SYS.busy){SYS.again=true;return}
   SYS.busy=true;SYS.again=false;var code=SY.code;
-  api('GET','/api/sala/'+code+'?v='+(SY.v||0)).then(function(res){
+  api('GET','/api/sala/'+code+'?v='+(SY.v||0)+'&c='+CID+'&n='+encodeURIComponent(NOM)).then(function(res){
     if(!SY||SY.code!==code)return;
+    if(res.j&&Array.isArray(res.j.others)){var was=(SYS.others||[]).length,ot=res.j.others.map(function(x){return String(x||'').slice(0,20)});SYS.others=ot;if(ot.length>was&&SYS.last)toast('👋 '+(ot.filter(Boolean).slice(-1)[0]||'Alguien más')+' está viendo el plan')}
     if(res.status===404&&res.j&&res.j.error==='nosala'){SY=null;syStore();renderSy();toast('El plan compartido ya no existe. Tu plan sigue guardado en este celu.');return}
     if(!res.j||!res.j.ok)throw new Error('get');
     var remote=res.j.same?cl(SY.base):cleanDays(res.j.doc&&res.j.doc.days);
@@ -1095,7 +1100,8 @@ function syQueue(){if(!SY||SYS.applying)return;clearTimeout(SYS.tm);SYS.tm=setTi
 function renderSy(){
   var b=document.getElementById('syb');if(!b)return;
   b.className='syb'+(SY?(SYS.err>1?' err':' on'):'');
-  b.innerHTML=SY?(SYS.err>1?'👥 Sin conexión':'👥 En vivo'):'👥 Compartir';
+  var no=(SY&&SYS.others||[]).length;
+  b.innerHTML=SY?(SYS.err>1?'👥 Sin conexión':'👥 En vivo'+(no?' · '+(no+1):'')):'👥 Compartir';
   b.setAttribute('aria-label',SY?'Plan compartido en vivo, código '+SY.code:'Compartir el plan en vivo');
 }
 function syLink(){return location.origin+location.pathname+'#s='+SY.code}
@@ -1107,7 +1113,10 @@ function salaModal(msg){
     h='<h2>👥 Plan compartido en vivo</h2>'+(msg?'<p><b>'+esc(msg)+'</b></p>':'')+
     '<p>Código: <b style="font-family:Montserrat,sans-serif;font-size:22px;letter-spacing:2px">'+SY.code+'</b></p>'+
     '<p class="fine">'+(SYS.err>1?'⚠️ Sin conexión: los cambios quedan en tu celu y se mandan solos cuando vuelva la señal.':'✔ Sincronizado'+(ago!==null?' hace '+(ago<60?ago+' s':Math.round(ago/60)+' min'):'')+'. Lo que cambie uno le aparece al otro en unos segundos.')+'</p>'+
+    '<p style="margin:8px 0">'+esc(othersTxt())+'</p>'+
+    '<div class="row2" style="margin-top:0"><label style="flex:1">Tu nombre <input type="text" id="synom" maxlength="20" value="'+esc(NOM)+'" placeholder="Para que sepan quién sos" style="flex:1;min-width:0"></label></div>'+
     '<div class="acts"><a class="btn wa" href="'+waUrl(syInvite())+'" target="_blank" rel="noopener">Invitar por WhatsApp</a><button class="btn ghost" data-act="sycopy">Copiar invitación</button></div>'+
+    '<p class="fine">Se puede sumar más de una persona: pasales la misma invitación a todos.</p>'+
     '<p class="fine">Quien tenga el código puede ver y cambiar el plan. Se guarda en Cloudflare y se borra solo a los 60 días sin uso. La altura y tu ubicación no se comparten.</p>'+
     '<div class="acts"><button class="btn ghost" data-act="syleave">Salir del plan compartido</button><button class="btn ghost" data-act="mclose">Cerrar</button></div>';
   }else{
@@ -1143,11 +1152,88 @@ function syJoin(code){
     syncNow();
   }).catch(function(){toast('No pude conectarme. Revisá la conexión y probá de nuevo.')});
 }
-function syLeave(){SY=null;syStore();clearTimeout(SYS.tm);renderSy();mHide();toast('Saliste del plan compartido. Tu copia queda en este celu.')}
+function syLeave(){SYS.others=[];SY=null;syStore();clearTimeout(SYS.tm);renderSy();mHide();toast('Saliste del plan compartido. Tu copia queda en este celu.')}
 document.addEventListener('focusout',function(){setTimeout(function(){if(SYS.dirty){var a=document.activeElement;if(!(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))){SYS.dirty=false;renderAll()}}},50)});
 setInterval(function(){if(SY&&!document.hidden)syncNow()},10000);
 document.addEventListener('visibilitychange',function(){if(SY&&!document.hidden)syncNow()});
 window.addEventListener('online',function(){if(SY)syncNow()});
+/* ---- Notificaciones al celu (Web Push) ---- */
+var PUSH=false,PUSHLAST='',PUSHTM=null,PUSHASK=false;
+try{PUSH=localStorage.getItem('pj_push_v1')==='1';PUSHASK=localStorage.getItem('pj_pushask_v1')==='1'}catch(e){}
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:'}
+function isIos(){return /iPhone|iPad|iPod/.test(navigator.userAgent)}
+function b64bytes(b){b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';var r=atob(b),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function swReady(){return Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('sw'))},8000)})])}
+function pushNoTxt(){return isIos()?'En iPhone las notificaciones funcionan solo si agregás la app a la pantalla de inicio (botón Compartir → «Agregar a inicio») y la abrís desde ese ícono.':'Este navegador no permite notificaciones. Probá con Chrome.'}
+function pushOn(){
+  if(!pushSupported()){toast(pushNoTxt());return}
+  var perm;try{perm=Notification.requestPermission()}catch(e){perm=Promise.reject(e)}
+  Promise.resolve(perm).then(function(p){
+    if(p!=='granted'){toast('Falta el permiso de notificaciones. Activalo para este sitio en los ajustes del navegador.');return}
+    return api('GET','/api/push/key').then(function(res){
+      if(!res.j||!res.j.key)throw new Error('key');
+      return swReady().then(function(reg){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64bytes(res.j.key)})});
+    }).then(function(){
+      PUSH=true;PUSHLAST='';try{localStorage.setItem('pj_push_v1','1')}catch(e){}
+      pushSync(true);renderAlerts();toast('📲 Notificaciones activadas');
+      if(!document.getElementById('cmodal').hidden&&U.bell)bellModal(U.bell);
+    });
+  }).catch(function(){toast('No pude activar las notificaciones. Probá de nuevo con buena señal.')});
+}
+function pushOff(){
+  PUSH=false;PUSHLAST='';try{localStorage.removeItem('pj_push_v1')}catch(e){}
+  try{swReady().then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){if(s){api('POST','/api/push/off',{endpoint:s.endpoint}).catch(function(){});s.unsubscribe()}}).catch(function(){})}catch(e){}
+  toast('Notificaciones desactivadas');if(!document.getElementById('cmodal').hidden&&U.bell)bellModal(U.bell);
+}
+function pushPayload(){
+  var td=todayOrl(),day=S.days.filter(function(d){return d.date===td})[0]||(isToday(cur())?cur():null),alerts=[],evs=[],n=nowMin(),base=Date.now();base-=base%60000;
+  if(day&&n!==null){
+    var at=function(m){return base+(m-n)*60000};
+    Object.keys(day.al||{}).forEach(function(id){var r=RIDES[id],e=r&&liveOf(r);if(!r||dn(day,id)||!e||!e.eid)return;alerts.push({park:API[r.park],eid:e.eid,name:r.name,th:day.al[id]})});
+    planList(day).forEach(function(x){
+      if(!x.it.ll||dn(day,x.r.id))return;var s=toMin(x.it.time);if(s===null)return;
+      if(s-15>n)evs.push({at:at(s-15),title:'⚡ '+x.r.name+' en 15 min',body:'Tu Lightning Lane empieza a las '+x.it.time+'.',tag:'ll-'+x.r.id});
+      if(s>n)evs.push({at:at(s),title:'⚡ '+x.r.name+': ya podés pasar',body:'Tu Lightning Lane está abierta'+(x.it.end?' hasta las '+x.it.end:'')+'.',tag:'ll-'+x.r.id});
+    });
+    Object.keys(day.xs||{}).forEach(function(k){var x=day.xs[k],s=toMin(x.t);if(s!==null&&s-20>n)evs.push({at:at(s-20),title:'🎆 '+x.n+' en 20 min',body:'Empieza a las '+x.t+'.',tag:'sh-'+k.slice(0,40)})});
+  }
+  evs.sort(function(a,b){return a.at-b.at});
+  return {alerts:alerts.slice(0,20),evs:evs.slice(0,20)};
+}
+function pushSync(now){
+  if(!PUSH||!pushSupported())return;
+  clearTimeout(PUSHTM);
+  PUSHTM=setTimeout(function(){
+    var p=pushPayload(),sig=JSON.stringify(p);
+    if(sig===PUSHLAST)return;
+    swReady().then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){
+      if(!s){PUSH=false;try{localStorage.removeItem('pj_push_v1')}catch(e){}return}
+      return api('POST','/api/push/sub',{endpoint:s.endpoint,alerts:p.alerts,evs:p.evs}).then(function(res){if(res.j&&res.j.ok)PUSHLAST=sig});
+    }).catch(function(){});
+  },now?50:1500);
+}
+setInterval(function(){PUSHLAST='';pushSync()},30*60000);
+function pushNudge(day){
+  if(PUSH||PUSHASK||!pushSupported())return '';
+  var has=Object.keys(day.al||{}).length>0||llWins(day).some(function(w){return w.st==='soon'});
+  if(!has)return '';
+  return '<div class="al"><span>📲 ¿Querés que te llegue una notificación al celu, aunque tengas la app cerrada?</span><button data-act="pushon">Activar</button><button data-act="pushno" aria-label="No, gracias">✕</button></div>';
+}
+function pushLine(){
+  if(PUSH)return '<p class="fine">📲 <b>Notificaciones activadas:</b> te llega un aviso al celu aunque tengas la app cerrada (puede tardar un par de minutos). <button class="lnk" data-act="pushoff" style="margin:0;min-height:36px">Desactivar</button></p>';
+  if(!pushSupported())return '<p class="fine">Con la app abierta te aviso arriba de la pantalla. '+pushNoTxt()+'</p>';
+  return '<p class="fine">Con la app abierta te aviso arriba de la pantalla. Para que también te llegue al celu con la app cerrada:</p><div class="acts" style="margin-top:0"><button class="btn" data-act="pushon">📲 Activar notificaciones</button></div>';
+}
+/* ---- Presencia en el plan compartido ---- */
+var CID='',NOM='';
+try{CID=localStorage.getItem('pj_cid_v1')||'';NOM=localStorage.getItem('pj_nom_v1')||''}catch(e){}
+if(!/^[a-z0-9]{8,24}$/.test(CID)){CID=Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem('pj_cid_v1',CID)}catch(e){}}
+function othersTxt(){
+  var o=SYS.others||[];if(!o.length)return 'Ahora estás solo vos viendo el plan.';
+  var named=o.filter(Boolean),anon=o.length-named.length,parts=named.slice();
+  if(anon)parts.push(anon===1?(named.length?'1 persona más':'1 persona'):anon+' personas'+(named.length?' más':''));
+  return '👀 Viendo ahora: vos y '+parts.join(', ')+'.';
+}
 function estimate(day){
   var L=planList(day).filter(function(x){return !dn(day,x.r.id)}),mins=0,unk=0,ll=0,have=false;
   Object.keys(LIVE).forEach(function(k){if(LIVE[k]&&LIVE[k].data)have=true});
@@ -1337,7 +1423,7 @@ function planCard(x){
   return '<div class="pc'+(n?' dn':'')+(op?' open':'')+'">'+
   '<button class="phead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'">'+icoHtml(r)+
   '<span class="pb"><span class="pt">'+(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':'')+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(distTxt(r)?' · '+distTxt(r):'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':waitPill(r))+'</span></button>'+
-  '<button class="pdone'+(n?' on':'')+'" data-act="done" data-id="'+r.id+'" aria-label="'+(n?'Sumar otra vez: ':'Marcar como hecha: ')+esc(r.name)+'">'+(n>1?'×'+n:'✓')+'</button>'+
+  '<button class="pdone'+(n?' on':'')+'" data-act="'+(n?'open':'done')+'" data-id="'+r.id+'" aria-label="'+(n?'Ver opciones de ':'Marcar como hecha: ')+esc(r.name)+'">'+(n>1?'×'+n:'✓')+'</button>'+
   (op?ctl(r,it):'')+'</div>';
 }
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -1429,8 +1515,8 @@ document.addEventListener('click',function(e){
     U.open=U.open===el.dataset.id?null:el.dataset.id;renderBody();
   }else if(a==='llt'){
     var it=d.items[el.dataset.id];if(it){it.ll=!it.ll;save();renderBody()}
-  }else if(a==='park'){d.park=el.dataset.park;U.q='';save();renderAll()}
-  else if(a==='day'){S.cur=el.dataset.day;save();renderAll()}
+  }else if(a==='park'){d.park=el.dataset.park;U.q='';U.open=null;save();renderAll();liveIfStale()}
+  else if(a==='day'){S.cur=el.dataset.day;U.open=null;save();renderAll();liveIfStale()}
   else if(a==='addday'){
     var nd=newDay(d.park,'');
     if(d.date){var p=d.date.split('-').map(Number),x=new Date(p[0],p[1]-1,p[2]+1);nd.date=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
@@ -1464,6 +1550,9 @@ document.addEventListener('click',function(e){
   else if(a==='done'){markDone(d,el.dataset.id,1)}
   else if(a==='undone'){markDone(d,el.dataset.id,-1)}
   else if(a==='sugadd'){var sid=el.dataset.id;if(RIDES[sid]&&!d.items[sid]){d.items[sid]={time:'',ll:false};save();renderBody();renderTabs();renderDaybar();toast('Sumada a tu plan')}}
+  else if(a==='cap'&&!CAPSEEN){
+    capShow('<h2>📷 Cargar tus reservas</h2><ol style="padding-left:20px;margin:8px 0"><li>En la app de Disney abrí <b>«Mis planes»</b> y sacá una captura de pantalla (o varias, si no entran todas).</li><li>Subilas acá: leo las atracciones y los horarios de Lightning Lane y los sumo a tu plan.</li></ol><p class="fine">No se borra nada de lo que ya tenés. Los restaurantes no se cargan. Si una atracción ya estaba con otro horario, te pregunto antes de cambiarla.</p><div class="acts"><button class="btn" data-act="capgo">Elegir capturas</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>');
+  }
   else if(a==='cap'||a==='capmore'){CAPAPP=(a==='capmore');var cf=document.getElementById('capfile');cf.value='';cf.click()}
   else if(a==='capok'){capApply()}
   else if(a==='capno'){capClose()}
@@ -1482,7 +1571,7 @@ document.addEventListener('click',function(e){
   else if(a==='now'){U.now=!U.now;renderAlerts()}
   else if(a==='fav'){var fid=el.dataset.id;if(RIDES[fid]){d.fav=d.fav||{};if(d.fav[fid])delete d.fav[fid];else d.fav[fid]=1;save();renderControls();renderBody()}}
   else if(a==='bell'){bellModal(el.dataset.id)}
-  else if(a==='alset'){var am=+el.dataset.m,aid=el.dataset.id;if(RIDES[aid]){d.al=d.al||{};if(am>0)d.al[aid]=am;else delete d.al[aid];delete ALHIT[aid];save();mHide();watchLive();renderBody();toast(am>0?'🔔 Te aviso cuando baje a '+am+' min':'Aviso quitado')}}
+  else if(a==='alset'){var am=+el.dataset.m,aid=el.dataset.id;if(RIDES[aid]){d.al=d.al||{};if(am>0)d.al[aid]=am;else delete d.al[aid];delete ALHIT[aid];save();mHide();watchLive();renderBody();toast(am>0?'🔔 Te aviso cuando baje a '+am+' min'+(PUSH?' (también al celu)':''):'Aviso quitado')}}
   else if(a==='mclose'){mHide()}
   else if(a==='evx'){EVTS=EVTS.filter(function(x){return x.id!==el.dataset.id});renderAlerts()}
   else if(a==='alt'){altModal()}
@@ -1492,6 +1581,10 @@ document.addEventListener('click',function(e){
   else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else d.xs[xk]={n:el.dataset.n,t:el.dataset.t};save();renderBody()}
   else if(a==='xrm'){if(d.xs)delete d.xs[el.dataset.k];save();renderBody()}
   else if(a==='resumen'){var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
+  else if(a==='pushon'){pushOn()}
+  else if(a==='pushoff'){pushOff()}
+  else if(a==='pushno'){PUSHASK=true;try{localStorage.setItem('pj_pushask_v1','1')}catch(e){}renderAlerts()}
+  else if(a==='capgo'){mHide();CAPAPP=false;var cg=document.getElementById('capfile');cg.value='';cg.click()}
   else if(a==='sala'){salaModal()}
   else if(a==='synew'){syCreate()}
   else if(a==='syjoin'){syJoin((document.getElementById('syin')||{}).value)}
@@ -1510,6 +1603,7 @@ document.addEventListener('change',function(e){
 document.addEventListener('input',function(e){
   var d=cur();
   if(e.target.id==='q'){U.q=e.target.value;renderBody()}
+  else if(e.target.id==='synom'){NOM=e.target.value.replace(/[<>"'&]/g,'').slice(0,20);try{localStorage.setItem('pj_nom_v1',NOM)}catch(x){}}
   else if(e.target.id==='ptitle'){
     d.title=e.target.value.slice(0,60);save();
     var m=document.getElementById('msg'),l=document.getElementById('wal'),msg=dayMsg(d);
@@ -1521,7 +1615,7 @@ function tick(){
 }
 tick();setInterval(function(){tick();if(!document.hidden)renderAlerts()},30000);
 /* ---- Cargar reservas desde capturas de la app de Disney (1 o varias) ---- */
-var CAP=null,CAPRES=[],CAPOFF={},CAPAPP=false,CAPTOK=0;
+var CAP=null,CAPRES=[],CAPOFF={},CAPAPP=false,CAPTOK=0,CAPSEEN=false;try{CAPSEEN=localStorage.getItem('pj_capok_v1')==='1'}catch(e){}
 function hhmmNorm(t){
   t=String(t||'').trim().toLowerCase();
   var m=/^(\d{1,2}):(\d\d)\s*(a\.?\s?m\.?|p\.?\s?m\.?)?$/.exec(t);
@@ -1671,6 +1765,7 @@ function capApply(){
   if(first)S.cur=first.id;
   save();capClose();U.view='plan';renderAll();window.scrollTo(0,0);
   if(!nAdd&&!nChg){toast('No se cargó nada');return}
+  CAPSEEN=true;try{localStorage.setItem('pj_capok_v1','1')}catch(e){}
   U.undo={kind:'snap',snap:snap};
   toast('Listo: '+nAdd+' nueva'+(nAdd===1?'':'s')+(nChg?' · '+nChg+' actualizada'+(nChg===1?'':'s'):''),true);
 }
@@ -1769,7 +1864,7 @@ if(/^#s=/.test(location.hash)){
     else{SYS.pendJoin=jc0;capShow('<h2>👥 Te invitaron a un plan compartido</h2><p>Código <b>'+jc0+'</b>. Si te unís, este celu va a ver y editar el mismo plan en vivo.</p><p class="fine">No se pierde nada: lo que ya tenías acá se suma al plan compartido.'+(SY?' Vas a salir del plan compartido en el que estás ahora ('+SY.code+').':'')+'</p><div class="acts"><button class="btn" data-act="syjoinok">Unirme</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>')}
   }
 }
-renderAll();renderSy();if(SY)syncNow();
+renderAll();renderSy();if(SY)syncNow();pushSync();
 /* si el navegador perdió lo guardado, se recupera de la copia espejo */
 if(!hasItems(S)){idbGet(function(v){
   var o=null;try{o=fixState(JSON.parse(v))}catch(e){}
@@ -1777,7 +1872,6 @@ if(!hasItems(S)){idbGet(function(v){
 })}
 loadAllLive();
 loadLocs();
-setInterval(function(){if(!document.hidden)loadAllLive()},300000);
 setInterval(function(){if(document.hidden)return;var pk=cur().park,L=LIVE[pk];if(L&&Date.now()-L.ts<110000)return;loadLive(pk).then(function(){watchLive();var a=document.activeElement;if(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))renderAlerts();else renderBody()})},120000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){var L=LIVE[cur().park];if(!L||Date.now()-L.ts>120000)loadAllLive()}});
 loadImages();

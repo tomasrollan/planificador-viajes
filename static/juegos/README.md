@@ -41,3 +41,11 @@ de la app de Disney (data URL, máx. ~1,8 MB), la lee con Workers AI y devuelve 
 - La fusión se hace en el celu, dato por dato (atracciones, hechas, imperdibles, avisos, shows), así dos personas pueden tocar cosas distintas a la vez sin pisarse. Sin señal, los cambios quedan en el celu y se mandan al volver.
 - Quien tiene el código puede ver y editar. Se borra solo a los 60 días sin cambios. Límite: 90 pedidos por minuto por IP.
 - Solo funciona en el Worker `planificador-juegos` (no en la copia dentro de `planificador-viajes`).
+
+## Notificaciones al celu (`/api/push/*`) y presencia
+
+- Web Push sin servicios externos: el Durable Object `Avisos` guarda las suscripciones y genera sus propias claves VAPID la primera vez (quedan en su almacenamiento, no en el repo ni en variables).
+- El celu manda qué vigilar: filas con umbral (por id de themeparks.wiki) y horarios (15 min antes y al inicio de cada Lightning Lane, 20 min antes de cada show). `Avisos` revisa cada 2 minutos mientras haya filas que vigilar, o justo a la hora si solo hay horarios, y manda un push vacío; el service worker pide el texto a `/api/push/msg`.
+- Las suscripciones sin actividad se borran a las 36 horas; las que el navegador dio de baja (404/410), al instante.
+- En iPhone solo funciona con la app agregada a la pantalla de inicio (iOS 16.4 o más).
+- Presencia: `GET /api/sala/CODIGO` acepta `c` (id del celu) y `n` (nombre opcional) y devuelve `others`: quiénes pidieron el plan en los últimos 30 segundos. Solo en memoria.
