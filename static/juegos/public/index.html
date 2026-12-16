@@ -1185,24 +1185,6 @@ function pushOff(){
   try{swReady().then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){if(s){api('POST','/api/push/off',{endpoint:s.endpoint}).catch(function(){});s.unsubscribe()}}).catch(function(){})}catch(e){}
   toast('Notificaciones desactivadas');if(!document.getElementById('cmodal').hidden&&U.bell)bellModal(U.bell);
 }
-function pushTest(){
-  toast('Mandando una notificación de prueba…');
-  var perm='';try{perm=Notification.permission}catch(e){}
-  swReady().then(function(reg){
-    var sw=(reg.active&&reg.active.scriptURL||'').split('/').pop();
-    try{reg.update()}catch(e){}
-    return reg.pushManager.getSubscription().then(function(s){
-      if(!s){capShow('<h2>🧪 Prueba de notificaciones</h2><p>Este celu no tiene una suscripción activa. Tocá «Desactivar» y volvé a activar las notificaciones.</p><div class="acts"><button class="btn ghost" data-act="mclose">Cerrar</button></div>');return}
-      var p=pushPayload();
-      return api('POST','/api/push/sub',{endpoint:s.endpoint,alerts:p.alerts,evs:p.evs}).then(function(){return api('POST','/api/push/test',{endpoint:s.endpoint})}).then(function(res){
-        var j=res.j||{},ok=!!j.ok,u=j.ultimo;
-        capShow('<h2>🧪 Prueba de notificaciones</h2>'+(ok?'<p><b>Enviada ✔</b> Debería aparecerte en unos segundos, aunque cierres la app.</p><p class="fine">Si no aparece: revisá que Chrome tenga permitidas las notificaciones en los ajustes del celu, que no estés en «No molestar» y que el ahorro de batería no esté frenando a Chrome.</p>':'<p><b>No se pudo enviar.</b> Pasale este dato a quien te ayuda con la app:</p>')+
-        '<pre class="msg" style="font-size:12px">envío: '+esc(String(j.code==null?res.status:j.code))+(j.detalle?' · '+esc(j.detalle):'')+'\nservicio: '+esc(j.host||'?')+'\npermiso: '+esc(perm)+' · sw: '+esc(sw||'?')+'\nvigilando: '+(j.alertas||0)+' filas, '+(j.horarios||0)+' horarios\núltimo chequeo: '+(u?Math.round((Date.now()-u.at)/1000)+' s atrás · enviados '+u.enviados+' · código '+u.codigo+' · parques '+u.parques:'todavía ninguno')+'</pre>'+
-        '<div class="acts"><button class="btn ghost" data-act="mclose">Cerrar</button></div>');
-      });
-    });
-  }).catch(function(e){capShow('<h2>🧪 Prueba de notificaciones</h2><p>No pude hacer la prueba ('+esc(String(e&&e.message||e))+'). Cerrá la app, abrila de nuevo y probá otra vez.</p><div class="acts"><button class="btn ghost" data-act="mclose">Cerrar</button></div>')});
-}
 function pushPayload(){
   var td=todayOrl(),day=S.days.filter(function(d){return d.date===td})[0]||(isToday(cur())?cur():null),alerts=[],evs=[],n=nowMin(),base=Date.now();base-=base%60000;
   if(day&&n!==null){
@@ -1238,7 +1220,7 @@ function pushNudge(day){
   return '<div class="al"><span>📲 ¿Querés que te llegue una notificación al celu, aunque tengas la app cerrada?</span><button data-act="pushon">Activar</button><button data-act="pushno" aria-label="No, gracias">✕</button></div>';
 }
 function pushLine(){
-  if(PUSH)return '<p class="fine">📲 <b>Notificaciones activadas:</b> te llega un aviso al celu aunque tengas la app cerrada (puede tardar un par de minutos). <button class="lnk" data-act="pushoff" style="margin:0;min-height:36px">Desactivar</button></p><div class="acts" style="margin-top:0"><button class="btn ghost" data-act="pushtest">🧪 Probar ahora</button></div>';
+  if(PUSH)return '<p class="fine">📲 <b>Notificaciones activadas:</b> te llega un aviso al celu aunque tengas la app cerrada (puede tardar un par de minutos). <button class="lnk" data-act="pushoff" style="margin:0;min-height:36px">Desactivar</button></p>';
   if(!pushSupported())return '<p class="fine">Con la app abierta te aviso arriba de la pantalla. '+pushNoTxt()+'</p>';
   return '<p class="fine">Con la app abierta te aviso arriba de la pantalla. Para que también te llegue al celu con la app cerrada:</p><div class="acts" style="margin-top:0"><button class="btn" data-act="pushon">📲 Activar notificaciones</button></div>';
 }
@@ -1601,7 +1583,6 @@ document.addEventListener('click',function(e){
   else if(a==='resumen'){var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
   else if(a==='pushon'){pushOn()}
   else if(a==='pushoff'){pushOff()}
-  else if(a==='pushtest'){pushTest()}
   else if(a==='pushno'){PUSHASK=true;try{localStorage.setItem('pj_pushask_v1','1')}catch(e){}renderAlerts()}
   else if(a==='capgo'){mHide();CAPAPP=false;var cg=document.getElementById('capfile');cg.value='';cg.click()}
   else if(a==='sala'){salaModal()}

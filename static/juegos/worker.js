@@ -231,7 +231,6 @@ export class Avisos {
   }
   async send(endpoint, v) {
     const r = await fetch(endpoint, { method: 'POST', headers: { TTL: '900', Urgency: 'high', Authorization: 'vapid t=' + (await this.jwt(new URL(endpoint).origin, v)) + ', k=' + v.pub } });
-    this.lastBody = r.status >= 300 ? (await r.text().catch(() => '')).slice(0, 300) : '';
     return r.status;
   }
   async fetch(req) {
@@ -239,15 +238,6 @@ export class Avisos {
     if (path === '/key') return json({ ok: true, key: (await this.vapid()).pub });
     const body = await req.json(), id = await subKey(body.endpoint);
     if (path === '/off') { await st.delete(id); return json({ ok: true }); }
-    if (path === '/test') {
-      // Prueba al instante: deja un mensaje y manda el push; devuelve qué respondió el servicio de notificaciones.
-      const s = (await st.get(id)) || { endpoint: body.endpoint, upd: Date.now(), pend: [], alerts: [], evs: [] };
-      s.pend = (s.pend || []).concat([{ title: '✅ Notificaciones funcionando', body: 'Así te van a llegar los avisos del planificador.', tag: 'prueba' }]).slice(-10);
-      await st.put(id, s);
-      let code = 0, detalle = '';
-      try { code = await this.send(body.endpoint, await this.vapid()); detalle = this.lastBody || ''; } catch (e) { detalle = String(e && e.message || e).slice(0, 300); }
-      return json({ ok: code >= 200 && code < 300, code, detalle, alertas: s.alerts.length, horarios: s.evs.length, ultimo: (await st.get('tick')) || null, host: new URL(body.endpoint).hostname });
-    }
     if (path === '/msg') {
       const s = await st.get(id), msgs = (s && s.pend) || [];
       if (s && msgs.length) { s.pend = []; await st.put(id, s); }
@@ -334,7 +324,7 @@ async function pushApi(req, env, url) {
   }
   const stub = env.AVISOS.get(env.AVISOS.idFromName('main')), what = url.pathname.slice('/api/push/'.length);
   if (what === 'key' && req.method === 'GET') return stub.fetch('https://avisos/key');
-  if (req.method !== 'POST' || !['sub', 'off', 'msg', 'test'].includes(what)) return json({ ok: false, error: 'Método no permitido' }, 405);
+  if (req.method !== 'POST' || !['sub', 'off', 'msg'].includes(what)) return json({ ok: false, error: 'Método no permitido' }, 405);
   let b;
   try { const t = await req.text(); if (t.length > 20000) throw 0; b = JSON.parse(t); } catch { return json({ ok: false, error: 'Pedido inválido' }, 400); }
   if (!b || typeof b.endpoint !== 'string' || b.endpoint.length > 700 || !okEndpoint(b.endpoint, env)) return json({ ok: false, error: 'Suscripción inválida' }, 400);
