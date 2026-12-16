@@ -291,7 +291,7 @@ export class Avisos {
           const w = e && e.queue && e.queue.STANDBY && e.queue.STANDBY.waitTime;
           if (e && e.status === 'OPERATING' && typeof w === 'number' && w <= a.th) {
             // Avisa una vez y el aviso se quita solo.
-            msgs.push({ title: '🔔 ' + a.name + ': ' + w + ' min de fila', body: 'Bajó a ' + w + ' min (pediste aviso con ' + a.th + ' o menos). El aviso ya se quitó.', tag: 'al-' + a.eid });
+            msgs.push({ title: '🔔 ' + a.name + ': ' + w + ' min de fila', body: 'Bajó a ' + w + ' min (pediste aviso con ' + a.th + ' o menos).', tag: 'al-' + a.eid });
             s.fired = (s.fired || []).concat(a.eid).slice(-40); dirty = true;
           } else left.push(a);
         }
