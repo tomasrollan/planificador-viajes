@@ -177,6 +177,12 @@ await prueba('filtros, orden e intensidad', async () => {
   assert.match(T(a.$('.ride .bi3')), /Fuerte/);
   a.click(a.$('[data-act=filters]')); a.click(a.$('.frow[data-k=calm]')); a.click(a.$('[data-act=mclose]'));
   assert.equal(a.$$('.ride .bi3').length, 0); assert.match(T(a.$('[data-act=filters]')), /1/);
+  const nombres = () => a.$$('.ride .rtxt b').map(T);
+  a.click(a.$('[data-act=filters]')); a.click(a.$('[data-act=kind][data-k=show]'));
+  assert.ok(nombres().includes('The Hall of Presidents')); assert.ok(!nombres().includes('Jungle Cruise'));
+  a.click(a.$('[data-act=kind][data-k=ride]'));
+  assert.ok(nombres().includes('Jungle Cruise')); assert.ok(!nombres().includes('The Hall of Presidents'));
+  a.click(a.$('[data-act=filtclr]')); assert.ok(nombres().includes('The Hall of Presidents') && nombres().includes('Space Mountain'));
 });
 await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e ignora restaurantes', async () => {
   const leer = { ok: true, fecha: { dia: 31, mes: 12 }, reservas: [

@@ -81,7 +81,8 @@ document.addEventListener('click',function(e){
   }
   else if(a==='filt'){U[el.dataset.k]=!U[el.dataset.k];renderControls();renderBody();if(U.modal==='filt')filtModal()}
   else if(a==='filters'){filtModal()}
-  else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=U.calm=false;ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
+  else if(a==='kind'){U.kind=el.dataset.k||'';renderControls();renderBody();filtModal()}
+  else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=U.calm=false;U.kind='';ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
   else if(a==='alx'){U.alx=!U.alx;renderAlerts()}
   else if(a==='reloadapp'){save();location.reload()}
   else if(a==='nowmore'){U.nowOff=(U.nowOff||0)+3;renderAlerts()}

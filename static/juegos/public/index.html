@@ -756,7 +756,7 @@ if(RAW&&!fixState(S)){try{localStorage.setItem(KEY+'_corrupto',RAW)}catch(e){}}
 S=fixState(S)||{days:[newDay('mk')],cur:null};
 S.cur=S.days.some(function(d){return d.id===S.cur})?S.cur:S.days[0].id;
 function hasItems(o){return !!o&&o.days.some(function(d){return Object.keys(d.items).length>0})}
-var U={view:'plan',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false,pk:{}};
+var U={view:'plan',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false,pk:{},kind:''};
 /* Guardado en 3 lugares: localStorage, copia espejo (IndexedDB) y pedido de almacenamiento permanente */
 function idbOpen(cb){try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function idbPut(v){idbOpen(function(db){if(!db)return;try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'plan');tx.oncomplete=function(){db.close()}}catch(e){}})}
@@ -784,6 +784,8 @@ function passes(r){
   if(U.hideDone&&dn(cur(),r.id)>0)return false;
   if(U.onlyFav&&!isFav(cur(),r.id))return false;
   if(U.calm&&inten(r)===3)return false;
+  if(U.kind==='ride'&&(r.t==='s'||r.t==='k'))return false;
+  if(U.kind==='show'&&r.t!=='s'&&r.t!=='k')return false;
   if(ALT&&hmin(r)>ALT)return false;
   if(U.short){var e=liveOf(r);if(!(e&&e.status==='OPERATING'&&e.wait!=null&&e.wait<=20))return false}
   return true;
@@ -1491,7 +1493,7 @@ function dayModal(){
   }).join('')+'</div><div class="row2"><label>Fecha <input type="date" id="date" value="'+esc(d.date)+'"></label><button class="lnk" data-act="today" style="margin:0">Poner hoy</button></div>'+
   '<div class="acts"><button class="btn" data-act="mclose">Listo</button><button class="btn ghost" data-act="rmday">'+(S.days.length>1?'Quitar este día':'Vaciar el día')+'</button></div>');
 }
-function nFilt(){return (U.calm?1:0)+(U.hideDone?1:0)+(U.onlyFav?1:0)+(U.onlyLL?1:0)+(U.short?1:0)+(U.noClosed?1:0)+(ALT?1:0)}
+function nFilt(){return (U.kind?1:0)+(U.calm?1:0)+(U.hideDone?1:0)+(U.onlyFav?1:0)+(U.onlyLL?1:0)+(U.short?1:0)+(U.noClosed?1:0)+(ALT?1:0)}
 function renderControls(){
   var el=document.getElementById('controls'),d=cur();
   if(U.view!=='rides'){el.hidden=true;el.innerHTML='';return}
@@ -1513,7 +1515,8 @@ function ridesProg(d){var ps=parkStats(d),f=favStats(d);return '<p class="fine" 
 function filtModal(){
   U.modal='filt';
   var row=function(k,t,s){return '<button class="frow'+(U[k]?' on':'')+'" data-act="filt" data-k="'+k+'" role="switch" aria-checked="'+(!!U[k])+'"><span><b>'+t+'</b><small>'+s+'</small></span><i aria-hidden="true">'+(U[k]?'✓':'')+'</i></button>'};
-  capShow('<h2>Filtros</h2>'+row('hideDone','Sin hacer','Oculta las que ya hiciste')+row('onlyFav','⭐ Imperdibles','Solo las que marcaste con estrella')+row('onlyLL','⚡ Con Lightning Lane','Solo las que lo ofrecen')+row('short','🟢 Espera corta','20 minutos o menos en este momento')+row('noClosed','Abiertas ahora','Oculta las cerradas o con falla')+row('calm','Sin intensidad fuerte','Oculta las más movidas')+
+  var kb=function(v,t){return '<button class="tchip'+(U.kind===v?' on':'')+'" data-act="kind" data-k="'+v+'" aria-pressed="'+(U.kind===v)+'">'+t+'</button>'};
+  capShow('<h2>Filtros</h2><div class="flab" style="margin-top:4px">Qué ver</div><div class="opt" role="group" aria-label="Qué ver">'+kb('','Todo')+kb('ride','🎢 Solo atracciones')+kb('show','🎭 Solo shows y personajes')+'</div>'+row('hideDone','Sin hacer','Oculta las que ya hiciste')+row('onlyFav','⭐ Imperdibles','Solo las que marcaste con estrella')+row('onlyLL','⚡ Con Lightning Lane','Solo las que lo ofrecen')+row('short','🟢 Espera corta','20 minutos o menos en este momento')+row('noClosed','Abiertas ahora','Oculta las cerradas o con falla')+row('calm','Sin intensidad fuerte','Oculta las más movidas')+
   '<button class="frow'+(ALT?' on':'')+'" data-act="alt"><span><b>📏 Altura</b><small>'+(ALT?'Hasta '+ALT+' cm':'Oculta las que piden más altura')+'</small></span><i aria-hidden="true">'+(ALT?'✓':'›')+'</i></button>'+
   '<div class="acts"><button class="btn" data-act="mclose">Ver atracciones</button>'+(nFilt()?'<button class="btn ghost" data-act="filtclr">Quitar filtros</button>':'')+'</div>');
 }
@@ -1766,7 +1769,8 @@ document.addEventListener('click',function(e){
   }
   else if(a==='filt'){U[el.dataset.k]=!U[el.dataset.k];renderControls();renderBody();if(U.modal==='filt')filtModal()}
   else if(a==='filters'){filtModal()}
-  else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=U.calm=false;ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
+  else if(a==='kind'){U.kind=el.dataset.k||'';renderControls();renderBody();filtModal()}
+  else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=U.calm=false;U.kind='';ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
   else if(a==='alx'){U.alx=!U.alx;renderAlerts()}
   else if(a==='reloadapp'){save();location.reload()}
   else if(a==='nowmore'){U.nowOff=(U.nowOff||0)+3;renderAlerts()}

@@ -15,7 +15,7 @@ function dayModal(){
   }).join('')+'</div><div class="row2"><label>Fecha <input type="date" id="date" value="'+esc(d.date)+'"></label><button class="lnk" data-act="today" style="margin:0">Poner hoy</button></div>'+
   '<div class="acts"><button class="btn" data-act="mclose">Listo</button><button class="btn ghost" data-act="rmday">'+(S.days.length>1?'Quitar este día':'Vaciar el día')+'</button></div>');
 }
-function nFilt(){return (U.calm?1:0)+(U.hideDone?1:0)+(U.onlyFav?1:0)+(U.onlyLL?1:0)+(U.short?1:0)+(U.noClosed?1:0)+(ALT?1:0)}
+function nFilt(){return (U.kind?1:0)+(U.calm?1:0)+(U.hideDone?1:0)+(U.onlyFav?1:0)+(U.onlyLL?1:0)+(U.short?1:0)+(U.noClosed?1:0)+(ALT?1:0)}
 function renderControls(){
   var el=document.getElementById('controls'),d=cur();
   if(U.view!=='rides'){el.hidden=true;el.innerHTML='';return}
@@ -37,7 +37,8 @@ function ridesProg(d){var ps=parkStats(d),f=favStats(d);return '<p class="fine" 
 function filtModal(){
   U.modal='filt';
   var row=function(k,t,s){return '<button class="frow'+(U[k]?' on':'')+'" data-act="filt" data-k="'+k+'" role="switch" aria-checked="'+(!!U[k])+'"><span><b>'+t+'</b><small>'+s+'</small></span><i aria-hidden="true">'+(U[k]?'✓':'')+'</i></button>'};
-  capShow('<h2>Filtros</h2>'+row('hideDone','Sin hacer','Oculta las que ya hiciste')+row('onlyFav','⭐ Imperdibles','Solo las que marcaste con estrella')+row('onlyLL','⚡ Con Lightning Lane','Solo las que lo ofrecen')+row('short','🟢 Espera corta','20 minutos o menos en este momento')+row('noClosed','Abiertas ahora','Oculta las cerradas o con falla')+row('calm','Sin intensidad fuerte','Oculta las más movidas')+
+  var kb=function(v,t){return '<button class="tchip'+(U.kind===v?' on':'')+'" data-act="kind" data-k="'+v+'" aria-pressed="'+(U.kind===v)+'">'+t+'</button>'};
+  capShow('<h2>Filtros</h2><div class="flab" style="margin-top:4px">Qué ver</div><div class="opt" role="group" aria-label="Qué ver">'+kb('','Todo')+kb('ride','🎢 Solo atracciones')+kb('show','🎭 Solo shows y personajes')+'</div>'+row('hideDone','Sin hacer','Oculta las que ya hiciste')+row('onlyFav','⭐ Imperdibles','Solo las que marcaste con estrella')+row('onlyLL','⚡ Con Lightning Lane','Solo las que lo ofrecen')+row('short','🟢 Espera corta','20 minutos o menos en este momento')+row('noClosed','Abiertas ahora','Oculta las cerradas o con falla')+row('calm','Sin intensidad fuerte','Oculta las más movidas')+
   '<button class="frow'+(ALT?' on':'')+'" data-act="alt"><span><b>📏 Altura</b><small>'+(ALT?'Hasta '+ALT+' cm':'Oculta las que piden más altura')+'</small></span><i aria-hidden="true">'+(ALT?'✓':'›')+'</i></button>'+
   '<div class="acts"><button class="btn" data-act="mclose">Ver atracciones</button>'+(nFilt()?'<button class="btn ghost" data-act="filtclr">Quitar filtros</button>':'')+'</div>');
 }

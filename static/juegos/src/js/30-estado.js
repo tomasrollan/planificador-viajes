@@ -32,7 +32,7 @@ if(RAW&&!fixState(S)){try{localStorage.setItem(KEY+'_corrupto',RAW)}catch(e){}}
 S=fixState(S)||{days:[newDay('mk')],cur:null};
 S.cur=S.days.some(function(d){return d.id===S.cur})?S.cur:S.days[0].id;
 function hasItems(o){return !!o&&o.days.some(function(d){return Object.keys(d.items).length>0})}
-var U={view:'plan',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false,pk:{}};
+var U={view:'plan',q:'',shows:false,onlyFav:false,hideDone:false,onlyLL:false,short:false,noClosed:false,sort:'rec',closed:{},undo:null,modal:null,alx:false,pk:{},kind:''};
 /* Guardado en 3 lugares: localStorage, copia espejo (IndexedDB) y pedido de almacenamiento permanente */
 function idbOpen(cb){try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function idbPut(v){idbOpen(function(db){if(!db)return;try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'plan');tx.oncomplete=function(){db.close()}}catch(e){}})}
@@ -60,6 +60,8 @@ function passes(r){
   if(U.hideDone&&dn(cur(),r.id)>0)return false;
   if(U.onlyFav&&!isFav(cur(),r.id))return false;
   if(U.calm&&inten(r)===3)return false;
+  if(U.kind==='ride'&&(r.t==='s'||r.t==='k'))return false;
+  if(U.kind==='show'&&r.t!=='s'&&r.t!=='k')return false;
   if(ALT&&hmin(r)>ALT)return false;
   if(U.short){var e=liveOf(r);if(!(e&&e.status==='OPERATING'&&e.wait!=null&&e.wait<=20))return false}
   return true;
