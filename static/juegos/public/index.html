@@ -251,7 +251,8 @@ details.info li{margin:4px 0}
   <section class="card" id="controls"></section>
   <div id="body"></div>
   <p class="foot">Herramienta no oficial, sin vínculo con Disney. Atracciones, categorías de Lightning Lane y cierres según guías públicas de 2026 (revisadas el 16/12/2026). Las esperas y ventanas en vivo vienen de themeparks.wiki y las fotos de Wikipedia. Todo cambia seguido: confirmá en la app oficial My Disney Experience antes de reservar.</p>
-  <p class="foot">Las capturas se mandan a Cloudflare solo para leerlas y no se guardan. Tu ubicación se usa solo en tu celu para calcular distancias: no se guarda ni se envía a ningún lado. Las distancias son en línea recta y los minutos a pie, estimados. «Cómo llegar» abre Google Maps, que adentro de los parques puede no ser exacto.</p>
+  <p class="foot">Las capturas se mandan a Cloudflare solo para leerlas y no se guardan. Tu ubicación no se guarda. Cuando estás dentro de un parque, tu posición (redondeada a unos 50 m) se manda a un servicio de rutas para calcular el camino a pie; fuera de los parques no se manda a ningún lado. Los minutos a pie suman un 20 % por la gente y son estimados; si no hay ruta, se calcula en línea recta. «Cómo llegar» abre Google Maps.</p>
+  <p class="foot">Rutas a pie: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, servidor de FOSSGIS. ¿Un sendero mal? <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Corregir el mapa</a>.</p>
 </main>
 <nav class="nav" id="tabs" aria-label="Secciones"></nav>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="tmsg"></span><button id="tact" data-act="undo" hidden>Deshacer</button></div>
@@ -578,13 +579,35 @@ function dist(a,b){
   var x=Math.sin(dA/2)*Math.sin(dA/2)+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dO/2)*Math.sin(dO/2);
   return 12742000*Math.asin(Math.sqrt(x));
 }
-function distOf(r){var p=LOC[r.id];return (POS&&p)?dist(POS,p):null}
+/* Caminata real por los senderos (cuando hay): metros y segundos desde donde estás hasta cada atracción */
+var RT={o:null,t:0,d:{},busy:false,park:''};
+function rtOf(r){return (POS&&RT.o&&RT.d[r.id]&&dist(POS,RT.o)<90)?RT.d[r.id]:null}
+function distOf(r){var x=rtOf(r);if(x)return x.m;var p=LOC[r.id];return (POS&&p)?dist(POS,p):null}
+function walkOf(r){
+  var x=rtOf(r);if(x)return Math.max(1,Math.round(x.s*1.2/60)); /* +20 % por la gente */
+  var m=distOf(r);return (m!==null&&m<=3000)?Math.max(1,Math.round(m*1.25/75)):null;
+}
 function distTxt(r){
   var m=distOf(r);if(m===null)return '';
   if(m>3000)return '📍 a '+(m/1000).toFixed(m>20000?0:1).replace('.',',')+' km';
   if(m<40)return '📍 estás al lado';
-  var mins=Math.max(1,Math.round(m*1.25/75));
-  return '📍 '+(m<950?'a '+(Math.round(m/10)*10)+' m':'a '+(m/1000).toFixed(1).replace('.',',')+' km')+' · ~'+mins+' min a pie';
+  return '📍 '+(m<950?'a '+(Math.round(m/10)*10)+' m':'a '+(m/1000).toFixed(1).replace('.',',')+' km')+' · '+(rtOf(r)?'':'~')+walkOf(r)+' min a pie';
+}
+function routeLoad(){
+  if(!POS||RT.busy||document.hidden)return;
+  var d=cur(),pk=U.view==='rides'?vpark(d):here(d);
+  if(RT.o&&RT.park===pk&&dist(POS,RT.o)<60&&Date.now()-RT.t<180000)return;
+  var ids=Object.keys(RIDES).filter(function(id){return RIDES[id].park===pk&&LOC[id]}).slice(0,45);
+  if(!ids.length)return;
+  var near=ids.some(function(id){return dist(POS,LOC[id])<3000});if(!near)return;
+  RT.busy=true;var o=POS.slice();
+  api('GET','/api/ruta?o='+o[0].toFixed(5)+','+o[1].toFixed(5)+'&d='+ids.map(function(id){return LOC[id][0].toFixed(5)+','+LOC[id][1].toFixed(5)}).join('|')).then(function(res){
+    var j=res.j;RT.busy=false;RT.t=Date.now();RT.park=pk;
+    if(!j||!j.ok||!j.m){RT.o=o;RT.d={};return}
+    var dd={};ids.forEach(function(id,i){if(j.m[i]!=null&&j.s[i]!=null)dd[id]={m:j.m[i],s:j.s[i]}});
+    RT.o=o;RT.d=dd;
+    var a=document.activeElement;if(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))renderAlerts();else renderBody();
+  },function(){RT.busy=false;RT.t=Date.now();RT.o=o;RT.park=pk;RT.d={}});
 }
 function mapsUrl(r){var p=LOC[r.id];return p?'https://www.google.com/maps/dir/?api=1&destination='+p[0]+','+p[1]+'&travelmode=walking':''}
 function byNear(a,b){
@@ -598,6 +621,7 @@ function geoStart(){
 function geoStop(){if(WID!=null){try{navigator.geolocation.clearWatch(WID)}catch(e){}WID=null}}
 function onPos(p){
   var first=!POS;POS=[p.coords.latitude,p.coords.longitude];
+  setTimeout(routeLoad,first?300:0);
   if(first){LASTR=Date.now();renderControls();renderBody();if(GEOU)toast('Ubicación lista ✔');GEOU=false;return}
   var a=document.activeElement;
   if(Date.now()-LASTR>15000&&!(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))){LASTR=Date.now();renderBody()}
@@ -851,7 +875,7 @@ function cands(day,excl){
     if(r.o.closed||dn(day,r.id)>0||excl[r.id])return;
     if(ALT&&hmin(r)>ALT)return;
     var e=liveOf(r);if(!e||e.status!=='OPERATING'||e.wait==null)return;
-    var m=distOf(r),walk=(m!==null&&m<=3000)?walkMin(m):null;
+    var walk=walkOf(r);
     out.push({r:r,wait:e.wait,walk:walk,fav:isFav(day,r.id),inPlan:!!day.items[r.id],score:e.wait+(walk||0)});
   })});
   return out;
@@ -876,10 +900,10 @@ function whatNow(day){
       var back=(!hop&&LOC[c.r.id]&&LOC[soon.r.id])?walkMin(dist(LOC[c.r.id],LOC[soon.r.id])):5;
       c.cost=(c.walk||0)+c.wait+8+back;return c.cost<=soon.d-hop;
     }).sort(rank);
-    return {kind:fit.length?'fit':'nofit',w:soon,list:fit.slice(0,3)};
+    return {kind:fit.length?'fit':'nofit',w:soon,list:fit.slice(0,12)};
   }
   cs.sort(rank);
-  return {kind:cs.length?'free':'none',list:cs.slice(0,3)};
+  return {kind:cs.length?'free':'none',list:cs.slice(0,12)};
 }
 function goBtn(r,txt){return LOC[r.id]?'<a class="mini" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="'+mapsUrl(r)+'" target="_blank" rel="noopener">'+(txt||'🧭 Ir')+'</a>':''}
 function candRow(c,day){
@@ -888,7 +912,8 @@ function candRow(c,day){
 }
 function whyTxt(c){return 'es la de menos espera'+(POS?' sumando la caminata':'')+(c.fav?' y es una de tus imperdibles':(c.inPlan?' y está en tu plan':''))}
 function nowHtml(day){
-  var x=whatNow(day),L=LIVE[day.park],w=x.w;
+  var x=whatNow(day),L=LIVE[day.park],w=x.w,tot=(x.list||[]).length;
+  if(tot){var off=((U.nowOff||0)%tot+tot)%tot;if(tot<=3)off=0;x.off=off;x.list=x.list.slice(off,off+3).concat(off+3>tot&&tot>3?x.list.slice(0,off+3-tot):[]);}
   var h='<section class="card nowc"><h2 class="h2">🧭 ¿Qué hago ahora?</h2>';
   if(x.kind==='go'){
     h+='<p class="big">⚡ Andá a <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time+'.':' hasta las '+w.endTxt+' (te quedan <b>'+w.d+' min</b>).')+'</p>'+
@@ -898,15 +923,16 @@ function nowHtml(day){
   }else if(x.kind==='wait'){
     h+=(w?'<p class="big">Tu próxima Lightning Lane: <b>'+esc(w.r.name)+'</b> a las '+w.it.time+' (en '+fmtMin(w.d)+').</p>':'')+'<p class="fine">Cuando carguen las esperas en vivo te digo qué conviene hacer.</p>';
   }else if(x.kind==='fit'){
-    h+='<p class="big">Tenés <b>'+fmtMin(w.d)+'</b> hasta tu Lightning Lane de <b>'+esc(w.r.name)+'</b> ('+w.it.time+(w.r.park!==day.park?', en '+esc(PK[w.r.park].name)+': ya descuento 45 min del cambio de parque':'')+'). Te da para <b>'+esc(x.list[0].r.name)+'</b>: '+whyTxt(x.list[0])+'.</p>'+x.list.map(function(c){return candRow(c,day)}).join('')+
+    h+='<p class="big">Tenés <b>'+fmtMin(w.d)+'</b> hasta tu Lightning Lane de <b>'+esc(w.r.name)+'</b> ('+w.it.time+(w.r.park!==day.park?', en '+esc(PK[w.r.park].name)+': ya descuento 45 min del cambio de parque':'')+')'+(x.off?'. También te da para:':'. Te da para <b>'+esc(x.list[0].r.name)+'</b>: '+whyTxt(x.list[0])+'.')+'</p>'+x.list.map(function(c){return candRow(c,day)}).join('')+
     '<p class="fine">Cuento la fila, unos 8 min de la atracción y la caminata de vuelta.</p>';
   }else if(x.kind==='nofit'){
     h+='<p class="big">Tenés <b>'+fmtMin(w.d)+'</b> hasta tu Lightning Lane de <b>'+esc(w.r.name)+'</b> ('+w.it.time+'). No te da para otra fila sin apurarte: buen momento para un snack, el baño o ir caminando tranquilos.</p><div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'</div>';
   }else if(x.kind==='free'){
-    h+='<p class="big">Ahora te conviene <b>'+esc(x.list[0].r.name)+'</b>: '+whyTxt(x.list[0])+'.</p>'+x.list.map(function(c){return candRow(c,day)}).join('');
+    h+=(x.off?'<p class="big">Otras opciones, de menor a mayor espera:</p>':'<p class="big">Ahora te conviene <b>'+esc(x.list[0].r.name)+'</b>: '+whyTxt(x.list[0])+'.</p>')+x.list.map(function(c){return candRow(c,day)}).join('');
   }else{
     h+='<p class="fine">No encontré atracciones abiertas con espera para sugerir ahora (o ya hiciste todas).</p>';
   }
+  if(x.kind==='fit'||x.kind==='free'||x.kind==='nofit'||x.kind==='none')h+='<div class="acts">'+(tot>3?'<button class="mini" data-act="nowmore">🔄 Ver otras opciones</button>':'')+'<button class="mini" data-act="nowref">Actualizar esperas</button></div>';
   var foot=[];
   if(L&&L.data)foot.push('Esperas de hace '+Math.max(0,Math.round((Date.now()-L.ts)/60000))+' min.');
   if(!isToday(day))foot.push('Este día tiene otra fecha: uso las esperas de ahora, sin tus franjas.');
@@ -953,6 +979,7 @@ function alertsHtml(day){
 }
 function renderAlerts(){
   var d=cur(),el=document.getElementById('alerts');if(!el)return;
+  routeLoad();
   var a=alertsHtml(d).split('\u0001').filter(Boolean),nu=pushNudge(d);if(nu)a.push(nu);
   var lim=U.view==='plan'?2:1,x=a.length-lim,now=U.view==='plan'&&S.days.some(dayHas)?nowHtml(dv(d,here(d))):'';
   var ha=hopAsk(d),ga=geoAsk(d);if(ga)a.unshift(ga);if(ha)a.unshift(ha);
@@ -1477,7 +1504,7 @@ function obStep(n){
     var t=todayOrl(),tm=t?nextIso(t):'';
     capShow(paso+'<h2>¿Qué día vas a '+esc(PK[d.park].name)+'?</h2><div class="acts">'+(t?'<button class="btn" data-act="obdate" data-d="'+t+'">Hoy · '+fmtDate(t)+'</button><button class="btn ghost" data-act="obdate" data-d="'+tm+'">Mañana · '+fmtDate(tm)+'</button>':'')+'</div><div class="row2"><label>Otro día <input type="date" id="obd"></label><button class="btn ghost" data-act="obdate" data-d="">Seguir</button></div>'+skip);
   }else if(n===3){
-    capShow(paso+'<h2>📍 Activá tu ubicación</h2><p>Con tu ubicación te digo qué atracción te queda más cerca, cuánto tardás caminando y qué conviene hacer en cada momento. Si un día vas a dos parques, sé en cuál estás.</p><p class="fine">Se usa solo en tu celu: no se guarda ni se manda a ningún lado. Cuando el celu pregunte, tocá «Permitir».</p><div class="acts"><button class="btn" data-act="obgeo">📍 Activar ubicación</button><button class="btn ghost" data-act="obnogeo">Ahora no</button></div>');
+    capShow(paso+'<h2>📍 Activá tu ubicación</h2><p>Con tu ubicación te digo qué atracción te queda más cerca, cuánto tardás caminando y qué conviene hacer en cada momento. Si un día vas a dos parques, sé en cuál estás.</p><p class="fine">No se guarda. Dentro del parque se usa para calcular el camino a pie. Cuando el celu pregunte, tocá «Permitir».</p><div class="acts"><button class="btn" data-act="obgeo">📍 Activar ubicación</button><button class="btn ghost" data-act="obnogeo">Ahora no</button></div>');
   }else capShow(paso+'<h2>¿Ya reservaste Lightning Lane?</h2><p>Si ya tenés reservas en la app de Disney, abrí <b>«Mis planes»</b>, sacá una captura de pantalla y subila: cargo las atracciones y los horarios por vos.</p><div class="acts"><button class="btn" data-act="obcap">📷 Subir capturas</button><button class="btn ghost" data-act="obrides">Todavía no: elegir atracciones</button></div>');
 }
 function renderRides(day){
@@ -1698,6 +1725,8 @@ document.addEventListener('click',function(e){
   else if(a==='filters'){filtModal()}
   else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=false;ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
   else if(a==='alx'){U.alx=!U.alx;renderAlerts()}
+  else if(a==='nowmore'){U.nowOff=(U.nowOff||0)+3;renderAlerts()}
+  else if(a==='nowref'){U.nowOff=0;toast('Actualizando esperas…');RT.t=0;loadAllLive().then(function(){routeLoad();toast('Esperas actualizadas ✔')})}
   else if(a==='today'){d.date=todayOrl();save();renderAll();dayModal()}
   else if(a==='sala2'){salaModal()}
   else if(a==='obpark'){d.park=el.dataset.park;d.parks=[d.park];save();renderAll();liveIfStale();obStep(2)}

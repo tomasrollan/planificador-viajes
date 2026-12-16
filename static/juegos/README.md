@@ -49,3 +49,9 @@ de la app de Disney (data URL, máx. ~1,8 MB), la lee con Workers AI y devuelve 
 - Las suscripciones sin actividad se borran a las 36 horas; las que el navegador dio de baja (404/410), al instante.
 - En iPhone solo funciona con la app agregada a la pantalla de inicio (iOS 16.4 o más).
 - Presencia: `GET /api/sala/CODIGO` acepta `c` (id del celu) y `n` (nombre opcional) y devuelve `others`: quiénes pidieron el plan en los últimos 30 segundos. Solo en memoria.
+
+## Caminata real (`/api/ruta`)
+
+- Con la ubicación activada, la app pide la distancia y el tiempo a pie por los senderos desde donde estás hasta las atracciones del parque. El Worker consulta el servicio de rutas de OpenStreetMap que mantiene FOSSGIS (`routing.openstreetmap.de`, perfil a pie): sin clave, con atribución, máximo un pedido por segundo y sin uso intensivo.
+- Solo acepta puntos dentro de la zona de Walt Disney World, redondea el origen a unos 50 m y guarda cada respuesta 2 minutos. Si el servicio no responde, la app vuelve a la línea recta.
+- A los minutos se les suma un 20 % por la gente. Para producción con muchos usuarios habría que contratar un servicio de rutas propio.
