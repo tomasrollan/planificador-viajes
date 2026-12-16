@@ -11,7 +11,11 @@
     "run_worker_first": ["/api/*"]
   },
   "ai": { "binding": "AI" },
+  // Plan compartido en vivo: cada código es un Durable Object (con SQLite, entra en el plan gratis).
+  "durable_objects": { "bindings": [{ "name": "SALA", "class_name": "Sala" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
   "ratelimits": [
-    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } }
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } },
+    { "name": "SALAS_LIMITER", "namespace_id": "1002", "simple": { "limit": 90, "period": 60 } }
   ]
 }

@@ -1,6 +1,7 @@
 // Worker del planificador de juegos: sirve la app (assets) y expone POST /api/leer,
 // que lee una captura de "Mis planes" con Workers AI (sin claves: va por el binding AI).
 // La foto no se guarda en ningún lado: se lee y se descarta.
+// También expone /api/sala (plan compartido en vivo entre varios celus), guardado en un Durable Object.
 
 const MODEL = '@cf/qwen/qwen3.8-27b';
 const MODEL_OCR = '@cf/moondream/moondream3.1-9B-A2B';
@@ -96,9 +97,91 @@ async function leer(env, img) {
   return { ok: false, error: 'No pude leer la captura', detalle: errores.join(' | ').slice(0, 600), ms: Date.now() - t0 };
 }
 
+// ---- Plan compartido en vivo: una "sala" por código, guardada en un Durable Object ----
+// El celu manda el plan con la versión que conocía; si otro lo cambió antes, recibe el actual y lo vuelve a fusionar.
+const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+const MAX_DOC = 200_000;
+const TTL = 60 * 864e5; // se borra sola a los 60 días sin cambios
+
+function newCode() {
+  const a = new Uint8Array(6); crypto.getRandomValues(a);
+  return Array.from(a, (x) => ALPH[x % ALPH.length]).join('');
+}
+function okDoc(d) { return !!d && typeof d === 'object' && Array.isArray(d.days) && d.days.length <= 30; }
+
+export class Sala {
+  constructor(state) { this.state = state; }
+  async fetch(req) {
+    const st = this.state.storage;
+    let v = (await st.get('v')) || 0;
+    if (req.method === 'GET') {
+      if (!v) return json({ ok: false, error: 'nosala' }, 404);
+      if (Number(new URL(req.url).searchParams.get('v')) === v) return json({ ok: true, v, same: true });
+      return json({ ok: true, v, doc: JSON.parse(await st.get('doc')) });
+    }
+    const body = await req.json();
+    if (req.method === 'POST') {
+      if (v) return json({ ok: false, error: 'existe' }, 409);
+      await st.put({ v: 1, doc: JSON.stringify(body.doc) });
+      await st.setAlarm(Date.now() + TTL);
+      return json({ ok: true, v: 1 });
+    }
+    if (!v) return json({ ok: false, error: 'nosala' }, 404);
+    if (body.base !== v) return json({ ok: false, conflict: true, v, doc: JSON.parse(await st.get('doc')) }, 409);
+    v++;
+    await st.put({ v, doc: JSON.stringify(body.doc) });
+    await st.setAlarm(Date.now() + TTL);
+    return json({ ok: true, v });
+  }
+  async alarm() { await this.state.storage.deleteAll(); }
+}
+
+function foreign(req, url) {
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  let h = ''; try { h = new URL(origin).host; } catch {}
+  return h !== url.host;
+}
+
+async function salaApi(req, env, url) {
+  if (!env.SALA) return json({ ok: false, error: 'El plan compartido no está configurado' }, 503);
+  if (foreign(req, url)) return json({ ok: false, error: 'Origen no permitido' }, 403);
+  const m = /^\/api\/sala(?:\/([A-Za-z0-9]{6}))?$/.exec(url.pathname);
+  if (!m) return json({ ok: false, error: 'nosala' }, 404);
+  if (env.SALAS_LIMITER) {
+    const key = req.headers.get('cf-connecting-ip') || 'anon';
+    const { success } = await env.SALAS_LIMITER.limit({ key });
+    if (!success) return json({ ok: false, error: 'Demasiados pedidos, esperá un minuto' }, 429);
+  }
+  const stub = (code) => env.SALA.get(env.SALA.idFromName(code));
+  let body = null;
+  if (req.method === 'POST' || req.method === 'PUT') {
+    const t = await req.text();
+    if (t.length > MAX_DOC) return json({ ok: false, error: 'El plan es demasiado grande' }, 413);
+    try { body = JSON.parse(t); } catch { return json({ ok: false, error: 'Pedido inválido' }, 400); }
+    if (!body || !okDoc(body.doc)) return json({ ok: false, error: 'Pedido inválido' }, 400);
+  }
+  if (!m[1]) {
+    if (req.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
+    for (let i = 0; i < 5; i++) {
+      const code = newCode();
+      const r = await stub(code).fetch('https://sala/', { method: 'POST', body: JSON.stringify({ doc: body.doc }) });
+      if (r.status !== 409) return json({ ...(await r.json()), code }, r.status);
+    }
+    return json({ ok: false, error: 'No pude crear el plan compartido' }, 500);
+  }
+  const code = m[1].toUpperCase();
+  if (!CODE_RE.test(code)) return json({ ok: false, error: 'nosala' }, 404);
+  if (req.method === 'GET') return stub(code).fetch('https://sala/?v=' + encodeURIComponent(url.searchParams.get('v') || ''));
+  if (req.method === 'PUT') return stub(code).fetch('https://sala/', { method: 'PUT', body: JSON.stringify({ base: Number(body.base) || 0, doc: body.doc }) });
+  return json({ ok: false, error: 'Método no permitido' }, 405);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/sala' || url.pathname.startsWith('/api/sala/')) return salaApi(req, env, url);
     if (url.pathname !== '/api/leer') return env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
     const origin = req.headers.get('origin');

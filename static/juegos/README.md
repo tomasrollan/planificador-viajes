@@ -33,3 +33,11 @@ de la app de Disney (data URL, máx. ~1,8 MB), la lee con Workers AI y devuelve 
 - **En la app:** solo se cargan atracciones; restaurantes, shows y otras reservas se ignoran. Suma las nuevas, nunca borra,
   y si una atracción ya cargada vuelve con otro horario pregunta antes de actualizarla (con «Deshacer»).
 - Solo anda en el Worker `planificador-juegos`; en el Worker principal (detrás de Access) no existe `/api/leer`.
+
+## Plan compartido en vivo (`/api/sala`)
+
+- Varios celus ven y editan el mismo plan. Cada plan compartido tiene un código de 6 caracteres y vive en un Durable Object (`Sala`, con SQLite, plan gratis). Sin claves ni base de datos aparte: se crea solo con `wrangler deploy` (ver `migrations` en `wrangler.jsonc`).
+- `POST /api/sala` crea, `GET /api/sala/CODIGO?v=N` lee (responde `same` si no cambió) y `PUT /api/sala/CODIGO` guarda con control de versión: si otro celu guardó antes, devuelve 409 con el plan actual y el celu vuelve a fusionar.
+- La fusión se hace en el celu, dato por dato (atracciones, hechas, imperdibles, avisos, shows), así dos personas pueden tocar cosas distintas a la vez sin pisarse. Sin señal, los cambios quedan en el celu y se mandan al volver.
+- Quien tiene el código puede ver y editar. Se borra solo a los 60 días sin cambios. Límite: 90 pedidos por minuto por IP.
+- Solo funciona en el Worker `planificador-juegos` (no en la copia dentro de `planificador-viajes`).
