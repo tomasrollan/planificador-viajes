@@ -142,6 +142,10 @@ input[type=search],input[type=text]{width:100%}
 .pdone.sm{width:40px;height:40px;font-size:16px;flex:none}
 .alx{display:block;margin:-2px 0 8px auto;min-height:36px}
 .bll{background:#dbe8fb;color:#0b3a9e}
+.bi1,.bi2,.bi3{background:var(--line);color:var(--mut)}
+.bi1 i,.bi2 i,.bi3 i{font-style:normal;letter-spacing:-1px;font-size:9px}
+.bi2{background:#fde9c4;color:#7a4b00}
+.bi3{background:#f6d3cf;color:#8a1c12}
 .bll3{background:var(--pri2);color:#fff}
 .nowc .acts{margin-top:8px}
 .icw{position:relative;flex:none;display:block}
@@ -768,6 +772,7 @@ function passes(r){
   if(U.noClosed&&isDown(r))return false;
   if(U.hideDone&&dn(cur(),r.id)>0)return false;
   if(U.onlyFav&&!isFav(cur(),r.id))return false;
+  if(U.calm&&inten(r)===3)return false;
   if(ALT&&hmin(r)>ALT)return false;
   if(U.short){var e=liveOf(r);if(!(e&&e.status==='OPERATING'&&e.wait!=null&&e.wait<=20))return false}
   return true;
@@ -850,6 +855,16 @@ var HMIN={'The Barnstormer':89,'Big Thunder Mountain Railroad':97,'Seven Dwarfs 
  'Alien Swirling Saucers':81,'Millennium Falcon: Smugglers Run':97,"Rock 'n' Roller Coaster Starring The Muppets":122,'Slinky Dog Dash':97,'Star Tours - The Adventure Continues':102,'Star Wars: Rise of the Resistance':102,'The Twilight Zone Tower of Terror':102,
  'Avatar Flight of Passage':112,'Expedition Everest - Legend of the Forbidden Mountain':112,'Kali River Rapids':97};
 function hmin(r){return HMIN[r.name]||0}
+/* Intensidad orientativa: 3 fuerte, 2 media, 1 baja, 0 no aplica (shows, senderos, personajes) */
+var INT3={'The Twilight Zone Tower of Terror':1,'Mission: SPACE':1},INT2={'Mad Tea Party':1,'Astro Orbiter':1,'The Magic Carpets of Aladdin':0,'Dumbo the Flying Elephant':0};
+function inten(r){
+  if(r.t==='s'||r.t==='w'||r.t==='k')return 0;
+  if(INT3[r.name]||hmin(r)>=107)return 3;
+  if(r.name==='Tomorrowland Speedway')return 1;
+  if(INT2[r.name]||hmin(r)>0)return 2;
+  return 1;
+}
+function intBadge(r){var n=inten(r);return n?'<span class="b bi'+n+'" title="Intensidad orientativa"><i aria-hidden="true">'+(n===3?'▮▮▮':n===2?'▮▮▯':'▮▯▯')+'</i> '+(n===3?'Fuerte':n===2?'Media':'Baja')+'</span>':''}
 var ALT=0;try{ALT=+localStorage.getItem('pj_alt_v1')||0}catch(e){}
 function toMin(t){return /^\d\d:\d\d$/.test(t||'')?(+t.slice(0,2))*60+(+t.slice(3)):null}
 function mm2t(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),r=m%60;return (h<10?'0':'')+h+':'+(r<10?'0':'')+r}
@@ -1369,6 +1384,8 @@ function warnings(day){
   var sp=L.filter(function(x){return x.it.ll&&x.r.ll===3}).length;
   if(sp>2)w.push('Por día se pueden comprar como máximo 2 Single Pass. Marcaste '+sp+'.');
   var byT={},Lp=L.filter(function(x){return !dn(day,x.r.id)});
+  var run=[],best=[];Lp.filter(function(x){return x.it.time&&inten(x.r)}).forEach(function(x){if(inten(x.r)===3){run.push(x.r.name);if(run.length>best.length)best=run.slice()}else run=[]});
+  if(best.length>=3)w.push('Tenés '+best.length+' de intensidad fuerte seguidas ('+best.join(', ')+'). Conviene intercalar algo tranquilo.');
   Lp.forEach(function(x){if(x.it.time){(byT[x.it.time]=byT[x.it.time]||[]).push(x.r.name)}});
   Object.keys(byT).sort().forEach(function(t){if(byT[t].length>1)w.push('A las '+t+' tenés '+byT[t].length+' cosas a la vez: '+byT[t].join(', ')+'.')});
   Lp.forEach(function(x){
@@ -1436,7 +1453,7 @@ function rideRow(r,day,showLand){
   '<div class="rrow"><button class="rhead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'"'+(off?' disabled':'')+'>'+
   '<span class="icw">'+icoHtml(r)+(n?'<i class="okm" aria-hidden="true">✓</i>':'')+'</span>'+
   '<span class="rtxt"><b>'+(fv?'<span class="st" title="Imperdible">★</span> ':'')+esc(r.name)+'</b><span class="sub">'+t[1]+(showLand?' · '+esc(r.land):'')+(distTxt(r)?' · '+distTxt(r):'')+'</span><span class="tags">'+
-  (off?'<span class="b b0">Cerrada</span>':(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':'')+waitPill(r)+resBadge(it)+(it&&it.ll?'':llBadge(r))+(hmin(r)?'<span class="b b0">📏 '+hmin(r)+' cm</span>':'')+(ac?'<span class="b b0">🔔 '+ac+' min</span>':''))+'</span></span></button>'+
+  (off?'<span class="b b0">Cerrada</span>':(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':'')+waitPill(r)+resBadge(it)+intBadge(r)+(it&&it.ll?'':llBadge(r))+(hmin(r)?'<span class="b b0">📏 '+hmin(r)+' cm</span>':'')+(ac?'<span class="b b0">🔔 '+ac+' min</span>':''))+'</span></span></button>'+
   (off?'':'<button class="padd'+(sel?' on':'')+'" data-act="tog" data-id="'+r.id+'" aria-pressed="'+sel+'" aria-label="'+(sel?'Quitar de':'Agregar a')+' Mi plan: '+esc(r.name)+'">'+(sel?'✓ En plan':'＋ Plan')+'</button>')+'</div>'+
   (r.o.note?'<p class="rnote">'+esc(r.o.note)+'</p>':'')+
   (op&&li?'<p class="rlive">'+esc(li)+'</p>':'')+
@@ -1460,7 +1477,7 @@ function dayModal(){
   }).join('')+'</div><div class="row2"><label>Fecha <input type="date" id="date" value="'+esc(d.date)+'"></label><button class="lnk" data-act="today" style="margin:0">Poner hoy</button></div>'+
   '<div class="acts"><button class="btn" data-act="mclose">Listo</button><button class="btn ghost" data-act="rmday">'+(S.days.length>1?'Quitar este día':'Vaciar el día')+'</button></div>');
 }
-function nFilt(){return (U.hideDone?1:0)+(U.onlyFav?1:0)+(U.onlyLL?1:0)+(U.short?1:0)+(U.noClosed?1:0)+(ALT?1:0)}
+function nFilt(){return (U.calm?1:0)+(U.hideDone?1:0)+(U.onlyFav?1:0)+(U.onlyLL?1:0)+(U.short?1:0)+(U.noClosed?1:0)+(ALT?1:0)}
 function renderControls(){
   var el=document.getElementById('controls'),d=cur();
   if(U.view!=='rides'){el.hidden=true;el.innerHTML='';return}
@@ -1482,7 +1499,7 @@ function ridesProg(d){var ps=parkStats(d),f=favStats(d);return '<p class="fine" 
 function filtModal(){
   U.modal='filt';
   var row=function(k,t,s){return '<button class="frow'+(U[k]?' on':'')+'" data-act="filt" data-k="'+k+'" role="switch" aria-checked="'+(!!U[k])+'"><span><b>'+t+'</b><small>'+s+'</small></span><i aria-hidden="true">'+(U[k]?'✓':'')+'</i></button>'};
-  capShow('<h2>Filtros</h2>'+row('hideDone','Sin hacer','Oculta las que ya hiciste')+row('onlyFav','⭐ Imperdibles','Solo las que marcaste con estrella')+row('onlyLL','⚡ Con Lightning Lane','Solo las que lo ofrecen')+row('short','🟢 Espera corta','20 minutos o menos en este momento')+row('noClosed','Abiertas ahora','Oculta las cerradas o con falla')+
+  capShow('<h2>Filtros</h2>'+row('hideDone','Sin hacer','Oculta las que ya hiciste')+row('onlyFav','⭐ Imperdibles','Solo las que marcaste con estrella')+row('onlyLL','⚡ Con Lightning Lane','Solo las que lo ofrecen')+row('short','🟢 Espera corta','20 minutos o menos en este momento')+row('noClosed','Abiertas ahora','Oculta las cerradas o con falla')+row('calm','Sin intensidad fuerte','Oculta las más movidas')+
   '<button class="frow'+(ALT?' on':'')+'" data-act="alt"><span><b>📏 Altura</b><small>'+(ALT?'Hasta '+ALT+' cm':'Oculta las que piden más altura')+'</small></span><i aria-hidden="true">'+(ALT?'✓':'›')+'</i></button>'+
   '<div class="acts"><button class="btn" data-act="mclose">Ver atracciones</button>'+(nFilt()?'<button class="btn ghost" data-act="filtclr">Quitar filtros</button>':'')+'</div>');
 }
@@ -1561,7 +1578,7 @@ function planCard(x){
   var r=x.r,it=x.it,day=cur(),n=dn(day,r.id),op=U.open===r.id;
   return '<div class="pc'+(n?' dn':'')+(op?' open':'')+'">'+
   '<button class="phead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'">'+icoHtml(r)+
-  '<span class="pb"><span class="pt">'+(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':'')+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(distTxt(r)?' · '+distTxt(r):'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':waitPill(r))+'</span></button>'+
+  '<span class="pb"><span class="pt">'+(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':'')+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(distTxt(r)?' · '+distTxt(r):'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':waitPill(r))+intBadge(r)+'</span></button>'+
   '<button class="pdone'+(n?' on':'')+'" data-act="'+(n?'open':'done')+'" data-id="'+r.id+'" aria-label="'+(n?'Ver opciones de ':'Marcar como hecha: ')+esc(r.name)+'">'+(n>1?'×'+n:'✓')+'</button>'+
   (op?ctl(r,it):'')+'</div>';
 }
@@ -1723,7 +1740,7 @@ document.addEventListener('click',function(e){
   }
   else if(a==='filt'){U[el.dataset.k]=!U[el.dataset.k];renderControls();renderBody();if(U.modal==='filt')filtModal()}
   else if(a==='filters'){filtModal()}
-  else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=false;ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
+  else if(a==='filtclr'){U.hideDone=U.onlyFav=U.onlyLL=U.short=U.noClosed=U.calm=false;ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}renderControls();renderBody();filtModal()}
   else if(a==='alx'){U.alx=!U.alx;renderAlerts()}
   else if(a==='nowmore'){U.nowOff=(U.nowOff||0)+3;renderAlerts()}
   else if(a==='nowref'){U.nowOff=0;toast('Actualizando esperas…');RT.t=0;loadAllLive().then(function(){routeLoad();toast('Esperas actualizadas ✔')})}
