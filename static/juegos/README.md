@@ -55,3 +55,10 @@ de la app de Disney (data URL, máx. ~1,8 MB), la lee con Workers AI y devuelve 
 - Con la ubicación activada, la app pide la distancia y el tiempo a pie por los senderos desde donde estás hasta las atracciones del parque. El Worker consulta el servicio de rutas de OpenStreetMap que mantiene FOSSGIS (`routing.openstreetmap.de`, perfil a pie): sin clave, con atribución, máximo un pedido por segundo y sin uso intensivo.
 - Solo acepta puntos dentro de la zona de Walt Disney World, redondea el origen a unos 50 m y guarda cada respuesta 2 minutos. Si el servicio no responde, la app vuelve a la línea recta.
 - A los minutos se les suma un 20 % por la gente. Para producción con muchos usuarios habría que contratar un servicio de rutas propio.
+
+## Cómo está organizado el código
+
+- `src/index.html` es la plantilla; `src/estilos.css`, los estilos; `src/js/*.js`, los módulos de la app en orden (datos del parque, esperas y fotos, ubicación, estado y guardado, hechas, «¿qué hago ahora?» y avisos, plan en vivo, notificaciones, varios parques, texto del plan, filas, día y filtros, arranque, pantallas, eventos, capturas, inicio).
+- `node static/juegos/build.mjs` arma `public/index.html`, que es lo que publica Cloudflare. **No editar `public/index.html` a mano**: se edita en `src/` y se arma. `npm run build` ya lo hace.
+- `worker.js` reparte los pedidos; la lógica está en `worker/` (`capturas.js`, `sala.js`, `avisos.js`, `ruta.js`, `comun.js`).
+- `npm run test:juegos` corre las pruebas de `tests/run.mjs`: armado, Worker y recorridos de la app, incluido el plan en vivo entre dos celus contra el Worker real con almacenamiento en memoria. `npm test` las incluye. Correrlas antes de cada publicación.

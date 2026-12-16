@@ -4,8 +4,9 @@
   "private": true,
   "description": "Planificador de comidas para agencias de viajes (Disney + Universal Orlando)",
   "scripts": {
-    "build": "mkdir -p dist && OUT=dist/index.html node build.js && cp static/_headers dist/_headers && rm -rf dist/juegos && cp -r static/juegos/public dist/juegos",
-    "test": "node tests/run.js"
+    "build": "node static/juegos/build.mjs && mkdir -p dist && OUT=dist/index.html node build.js && cp static/_headers dist/_headers && rm -rf dist/juegos && cp -r static/juegos/public dist/juegos",
+    "test": "node tests/run.js; A=$?; npm run -s test:juegos; B=$?; exit $((A+B))",
+    "test:juegos": "node --no-warnings static/juegos/tests/run.mjs"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

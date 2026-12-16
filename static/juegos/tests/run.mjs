@@ -1,0 +1,219 @@
+// Pruebas del planificador de juegos. Se corren con: npm run test:juegos (o node static/juegos/tests/run.mjs)
+// Cubren: armado desde src/, el Worker (capturas, plan en vivo, notificaciones, rutas) y los recorridos principales de la app.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { armar } from '../build.mjs';
+import worker, { Sala, parseReservas } from '../worker.js';
+
+const require = createRequire(import.meta.url);
+const { JSDOM, VirtualConsole } = require('jsdom');
+const here = dirname(fileURLToPath(import.meta.url));
+const HTML = readFileSync(join(here, '../public/index.html'), 'utf8').replace(/<link[^>]*fonts[^>]*>\n?/g, '');
+const T = (x) => (x ? x.textContent.replace(/\s+/g, ' ').trim() : '');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const hhmm = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+const N = +hhmm.slice(0, 2) * 60 + +hhmm.slice(3);
+const tt = (m) => { m = Math.max(0, Math.min(1439, m)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const HOY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).slice(0, 10);
+
+let ok = 0; const fallas = [];
+async function prueba(nombre, fn) {
+  try { await fn(); ok++; console.log('  ✓ ' + nombre); } catch (e) { fallas.push(nombre); console.log('  ✗ ' + nombre + '\n      ' + String(e && e.message || e).split('\n')[0]); }
+}
+
+// ---------- Servidor de mentira: el Worker real con almacenamiento en memoria ----------
+function almacen() {
+  const m = new Map(); let alarma = null;
+  return {
+    async get(k) { return m.get(k); },
+    async put(k, v) { if (typeof k === 'object') Object.entries(k).forEach(([a, b]) => m.set(a, b)); else m.set(k, v); },
+    async delete(k) { m.delete(k); }, async deleteAll() { m.clear(); },
+    async list({ prefix = '' } = {}) { return new Map([...m].filter(([k]) => k.startsWith(prefix))); },
+    async setAlarm(t) { alarma = t; }, async getAlarm() { return alarma; },
+  };
+}
+function entorno(extra = {}) {
+  const salas = new Map();
+  return {
+    ASSETS: { fetch: async () => new Response('asset') },
+    SALA: { idFromName: (n) => n, get: (id) => { if (!salas.has(id)) salas.set(id, new Sala({ storage: almacen() })); const s = salas.get(id); return { fetch: (u, o) => s.fetch(new Request(u, o)) }; } },
+    ...extra,
+  };
+}
+const pedir = (env, path, o = {}) => worker.fetch(new Request('https://app.test' + path, { ...o, headers: { 'content-type': 'application/json', ...(o.headers || {}) }, body: o.body ? JSON.stringify(o.body) : undefined }), env, { waitUntil() {} });
+const IMG = 'data:image/jpeg;base64,' + 'A'.repeat(64);
+const RESP = '```json\n{"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"Space Mountain","tipo":"atraccion","lightning":true,"inicio":"12:25","fin":"1:25 p.m."},{"nombre":"Be Our Guest","tipo":"restaurante","lightning":false,"inicio":"12:45","fin":null}]}\n```';
+
+// ---------- App en jsdom ----------
+const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
+  .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } } }));
+function abrir(ls = {}, { env = null, leer = null, hash = '' } = {}) {
+  return new Promise((res) => {
+    const errs = [];
+    const dom = new JSDOM(HTML, { virtualConsole: new VirtualConsole(), runScripts: 'dangerously', url: 'https://app.test/' + hash, pretendToBeVisual: true, beforeParse(w) {
+      w.fetch = (u, o = {}) => {
+        u = String(u);
+        if (u.startsWith('/api/leer') && leer) return Promise.resolve({ status: 200, json: () => Promise.resolve(leer) });
+        if (u.startsWith('/api/') && env) return pedir(env, u, { method: o.method, body: o.body ? JSON.parse(o.body) : undefined }).then((r) => ({ status: r.status, json: () => r.json() }));
+        if (u.includes('/live') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ liveData: VIVO() }) });
+        if (u.includes('themeparks')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ liveData: [], children: [] }) });
+        return Promise.reject(new Error('sin red'));
+      };
+      w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {}; w.indexedDB = undefined; w.__clip = [];
+      Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (t) => { w.__clip.push(t); return Promise.resolve(); } }, configurable: true });
+      w.addEventListener('error', (e) => errs.push(e.message));
+      Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+    } });
+    const w = dom.window, d = w.document;
+    setTimeout(() => res({ w, d, errs, $: (s) => d.querySelector(s), $$: (s) => [...d.querySelectorAll(s)],
+      click: (e) => { assert.ok(e, 'falta un elemento para tocar'); e.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); },
+      plan: () => JSON.parse(w.localStorage.getItem('pj_disney_v1')), ver: () => d.dispatchEvent(new w.Event('visibilitychange')) }), 350);
+  });
+}
+const dia = (items, extra = {}) => ({ pj_ob_v1: '1', pj_disney_v1: { days: [{ id: 'd1', park: 'mk', date: HOY, items, ...extra }], cur: 'd1' } });
+
+console.log('Armado');
+await prueba('public/index.html coincide con src/', () => assert.equal(readFileSync(join(here, '../public/index.html'), 'utf8'), armar()));
+
+console.log('Worker');
+await prueba('interpreta la respuesta del modelo (horas a.m./p.m., restaurante marcado)', () => {
+  const p = parseReservas(RESP);
+  assert.deepEqual(p.fecha, { dia: 16, mes: 12 });
+  assert.equal(p.reservas[0].fin, '13:25'); assert.equal(p.reservas[1].tipo, 'restaurante');
+  assert.equal(parseReservas('no veo nada'), null);
+});
+await prueba('lectura: usa el primer modelo que responde bien y no se cuelga si uno falla', async () => {
+  let n = 0; const env = entorno({ AI: { run: async (modelo) => { n++; if (/qwen/.test(modelo)) throw new Error('boom'); return { answer: RESP }; } } });
+  const j = await (await pedir(env, '/api/leer', { method: 'POST', body: { imagen: IMG } })).json();
+  assert.equal(j.ok, true); assert.equal(j.modelo, 'moondream'); assert.equal(j.reservas.length, 2);
+});
+await prueba('lectura: rechaza método, origen ajeno, imagen inválida y falta de servicio', async () => {
+  const env = entorno();
+  assert.equal((await pedir(env, '/api/leer')).status, 405);
+  assert.equal((await pedir(env, '/api/leer', { method: 'POST', headers: { origin: 'https://otro.example' }, body: { imagen: IMG } })).status, 403);
+  assert.equal((await pedir(env, '/api/leer', { method: 'POST', body: { imagen: 'hola' } })).status, 400);
+  assert.equal((await pedir(env, '/api/leer', { method: 'POST', body: { imagen: IMG } })).status, 503);
+});
+await prueba('plan en vivo: crear, leer, guardar con versión, conflicto y presencia', async () => {
+  const env = entorno();
+  const c = await (await pedir(env, '/api/sala', { method: 'POST', body: { doc: { days: [] } } })).json();
+  assert.match(c.code, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.equal((await (await pedir(env, `/api/sala/${c.code}?v=1&c=aaaa1111&n=Ana`)).json()).same, true);
+  assert.equal((await (await pedir(env, `/api/sala/${c.code}`, { method: 'PUT', body: { base: 1, doc: { days: [{ id: 'x' }] } } })).json()).v, 2);
+  const viejo = await pedir(env, `/api/sala/${c.code}`, { method: 'PUT', body: { base: 1, doc: { days: [] } } });
+  assert.equal(viejo.status, 409); assert.equal((await viejo.json()).conflict, true);
+  assert.deepEqual((await (await pedir(env, `/api/sala/${c.code}?v=2&c=bbbb2222`)).json()).others, ['Ana']);
+  assert.equal((await pedir(env, '/api/sala/ZZZZZZ')).status, 404);
+  assert.equal((await pedir(env, '/api/sala', { method: 'POST', body: { doc: { x: 1 } } })).status, 400);
+});
+await prueba('rutas: solo acepta puntos dentro de la zona de Disney', async () => {
+  assert.equal((await pedir(entorno(), '/api/ruta?o=-34.45,-58.91&d=28.4195,-81.58')).status, 400);
+  assert.equal((await pedir(entorno(), '/api/ruta?o=x&d=y')).status, 400);
+});
+await prueba('lo que no es /api va a los archivos de la app', async () => assert.equal(await (await pedir(entorno(), '/')).text(), 'asset'));
+
+console.log('App');
+await prueba('usuario nuevo: arranque guiado de parque y día', async () => {
+  const a = await abrir();
+  assert.match(T(a.$('#cbox')), /Armemos tu día/);
+  a.click(a.$$('[data-act=obpark]').find((e) => /EPCOT/.test(T(e))));
+  a.click(a.$(`[data-act=obdate][data-d="${HOY}"]`));
+  if (a.$('[data-act=obnogeo]')) a.click(a.$('[data-act=obnogeo]'));
+  a.click(a.$('[data-act=obrides]'));
+  const d = a.plan().days[0]; assert.equal(d.park, 'ep'); assert.equal(d.date, HOY); assert.deepEqual(d.parks, ['ep']);
+  assert.deepEqual(a.errs, []);
+});
+await prueba('sumar al plan, marcar hecha y verla en verde; el plan queda guardado', async () => {
+  const a = await abrir(dia({}));
+  a.click(a.$('[data-v=rides]'));
+  a.click(a.$('.padd[data-id="mk__space-mountain"]'));
+  assert.match(T(a.$('.padd[data-id="mk__space-mountain"]')), /En plan/);
+  a.click(a.$('.rhead[data-id="mk__space-mountain"]')); a.click(a.$('.ride.open [data-act=done]'));
+  const fila = a.$('.rhead[data-id="mk__space-mountain"]').closest('.ride');
+  assert.ok(fila.classList.contains('dn')); assert.ok(fila.querySelector('.okm'));
+  a.click(a.$('[data-v=plan]'));
+  assert.match(T(a.$$('h3').find((e) => /hechas/.test(T(e)))), /\(1\)/);
+  assert.equal(a.plan().days[0].done['mk__space-mountain'].n, 1);
+  assert.deepEqual(a.errs, []);
+});
+await prueba('«¿Qué hago ahora?» no sugiere lo reservado con Lightning Lane y ordena por menor espera', async () => {
+  const a = await abrir(dia({ 'mk__mad-tea-party': { time: '', ll: true }, 'mk__haunted-mansion': { time: tt(N + 90), ll: true } }));
+  const s = a.$$('.nowc .sgr b').map(T);
+  assert.ok(s.length > 0); assert.ok(!s.includes('Mad Tea Party')); assert.ok(!s.includes('Haunted Mansion'));
+  assert.equal(s[0], 'Jungle Cruise');
+  a.click(a.$('.nowc .sgr [data-act=done]'));
+  assert.ok(!a.$$('.nowc .sgr b').map(T).includes('Jungle Cruise'), 'la hecha tiene que salir de las sugerencias');
+  assert.match(T(a.$('.pc.dn')), /fuera del plan/);
+  assert.deepEqual(a.errs, []);
+});
+await prueba('avisos de Lightning Lane y regla de Tier 1 solo antes de usar la primera', async () => {
+  const items = { 'mk__big-thunder-mountain-railroad': { time: '09:00', ll: true }, 'mk__space-mountain': { time: tt(N + 20), end: tt(N + 80), ll: true } };
+  const a = await abrir(dia(items));
+  assert.match(T(a.$('#alerts')), /Space Mountain.*empieza en/);
+  assert.match(T(a.$('.warn')), /Tier 1/);
+  const b = await abrir(dia(items, { done: { 'mk__big-thunder-mountain-railroad': { n: 1, t: '09:10' } } }));
+  assert.equal(b.$('.warn'), null);
+  assert.match(T(b.$('.pc.dn .pt')), /Lightning Lane de las 09:00/);
+});
+await prueba('día con dos parques: cambio de parque, selector y pregunta de ubicación', async () => {
+  const a = await abrir(dia({ 'mk__haunted-mansion': { time: tt(N - 100), ll: true }, 'ep__test-track': { time: tt(N + 30), end: tt(N + 90), ll: true } }));
+  assert.match(T(a.$('.chip.on')), /🏰🌐/);
+  assert.ok(a.$$('.pdiv').some((e) => /Cambio a .*EPCOT/.test(T(e))));
+  assert.match(T(a.$('#alerts')), /¿Ya estás en ese parque\?/);
+  a.click(a.$('[data-act=atyes]'));
+  a.click(a.$('[data-v=rides]'));
+  assert.equal(a.$$('.pk').length, 2); assert.match(T(a.$('.pk.on')), /EPCOT/);
+  assert.deepEqual(a.errs, []);
+});
+await prueba('filtros, orden e intensidad', async () => {
+  const a = await abrir(dia({}));
+  a.click(a.$('[data-v=rides]'));
+  assert.equal(a.$('#sortsel').value, 'rec');
+  a.$('#sortsel').value = 'waitmax'; a.$('#sortsel').dispatchEvent(new a.w.Event('change', { bubbles: true }));
+  assert.equal(T(a.$('.ride .rtxt b')), 'TRON Lightcycle / Run');
+  assert.match(T(a.$('.ride .bi3')), /Fuerte/);
+  a.click(a.$('[data-act=filters]')); a.click(a.$('.frow[data-k=calm]')); a.click(a.$('[data-act=mclose]'));
+  assert.equal(a.$$('.ride .bi3').length, 0); assert.match(T(a.$('[data-act=filters]')), /1/);
+});
+await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e ignora restaurantes', async () => {
+  const leer = { ok: true, fecha: { dia: 31, mes: 12 }, reservas: [
+    { nombre: 'Under the Sea - Journey of The Little Mermaid', tipo: 'atraccion', lightning: true, inicio: '17:15', fin: '18:15' },
+    { nombre: 'Space Mountain', tipo: 'atraccion', lightning: true, inicio: '17:55', fin: '18:55' },
+    { nombre: 'Be Our Guest Lunch', tipo: 'restaurante', lightning: false, inicio: '12:45', fin: null }] };
+  const a = await abrir({ ...dia({ 'mk__space-mountain': { time: '17:55', end: '18:55', ll: true } }), pj_capok_v1: '1' }, { leer });
+  const f = new a.w.File([Buffer.from('/9j/4AAQSkZJRg==', 'base64')], 'c.jpg', { type: 'image/jpeg' });
+  Object.defineProperty(a.$('#capfile'), 'files', { value: [f], configurable: true });
+  a.$('#capfile').dispatchEvent(new a.w.Event('change', { bubbles: true }));
+  await wait(900);
+  assert.match(T(a.$('#cbox')), /1 ya estaba en tu plan/); assert.match(T(a.$('#cbox')), /restaurante/i);
+  a.click(a.$('[data-act=capok]'));
+  const p = a.plan(); assert.equal(p.days.length, 1); assert.equal(Object.keys(p.days[0].items).length, 2);
+  assert.deepEqual(a.errs, []);
+});
+await prueba('plan en vivo entre dos celus: se fusionan cambios hechos a la vez', async () => {
+  const env = entorno();
+  const a = await abrir(dia({ 'mk__space-mountain': { time: '12:25', ll: true } }), { env });
+  a.click(a.$('#syb')); a.click(a.$('[data-act=sala2]')); a.click(a.$('[data-act=synew]')); await wait(400);
+  const code = JSON.parse(a.w.localStorage.getItem('pj_sala_v1')).code;
+  const b = await abrir(dia({ 'mk__mad-tea-party': { time: '15:00', ll: false } }), { env, hash: '#s=' + code });
+  b.click(b.$('[data-act=syjoinok]')); await wait(900); a.ver(); await wait(600);
+  a.click(a.$('[data-act=mclose]') || a.$('#syb'));
+  a.click(a.$('.pdone[data-id="mk__space-mountain"]'));
+  b.click(b.$('[data-v=rides]')); b.click(b.$('.padd[data-id="mk__haunted-mansion"]'));
+  await wait(1500); a.ver(); b.ver(); await wait(900); a.ver(); await wait(600);
+  const ver = (x) => JSON.stringify(x.plan().days.map((d) => [Object.keys(d.items).sort(), Object.keys(d.done || {}).sort()]));
+  assert.equal(ver(a), ver(b));
+  assert.equal(Object.keys(a.plan().days[0].items).length, 3); assert.equal(a.plan().days[0].done['mk__space-mountain'].n, 1);
+  assert.deepEqual([...a.errs, ...b.errs], []);
+});
+await prueba('compartir: mensaje para WhatsApp con el plan', async () => {
+  const a = await abrir(dia({ 'mk__space-mountain': { time: '12:25', end: '13:25', ll: true } }));
+  a.click(a.$('#syb')); a.click(a.$('[data-act=copy]')); await wait(40);
+  assert.match(a.w.__clip.at(-1), /Magic Kingdom/); assert.match(a.w.__clip.at(-1), /12:25–13:25 · Space Mountain/);
+});
+
+console.log(`\n${ok} pruebas bien` + (fallas.length ? `, ${fallas.length} con problemas: ${fallas.join(' | ')}` : ''));
+process.exit(fallas.length ? 1 : 0);

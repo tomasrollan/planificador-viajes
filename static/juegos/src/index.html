@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificador de juegos · Disney World</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>/*@@CSS@@*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">✦</div>
+  <div class="brand"><b>Planificador</b></div>
+  <button class="syb" id="syb" data-act="sala">↗ Compartir</button>
+  <div class="clock" id="clock" title="Hora actual en Orlando"></div>
+</header>
+<section class="banner">
+  <div class="days" id="daybar" role="tablist" aria-label="Días del viaje"></div>
+</section>
+<main>
+  <div id="hint"></div>
+  <div id="alerts"></div>
+  <section class="card" id="controls"></section>
+  <div id="body"></div>
+  <p class="foot">Herramienta no oficial, sin vínculo con Disney. Atracciones, categorías de Lightning Lane y cierres según guías públicas de 2026 (revisadas el 16/12/2026). Las esperas y ventanas en vivo vienen de themeparks.wiki y las fotos de Wikipedia. Todo cambia seguido: confirmá en la app oficial My Disney Experience antes de reservar.</p>
+  <p class="foot">Las capturas se mandan a Cloudflare solo para leerlas y no se guardan. Tu ubicación no se guarda. Cuando estás dentro de un parque, tu posición (redondeada a unos 50 m) se manda a un servicio de rutas para calcular el camino a pie; fuera de los parques no se manda a ningún lado. Los minutos a pie suman un 20 % por la gente y son estimados; si no hay ruta, se calcula en línea recta. «Cómo llegar» abre Google Maps.</p>
+  <p class="foot">Rutas a pie: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, servidor de FOSSGIS. ¿Un sendero mal? <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Corregir el mapa</a>.</p>
+</main>
+<nav class="nav" id="tabs" aria-label="Secciones"></nav>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="tmsg"></span><button id="tact" data-act="undo" hidden>Deshacer</button></div>
+<input type="file" id="capfile" accept="image/*" multiple hidden>
+<div class="modal" id="cmodal" hidden><div class="mbox big" id="cbox"></div></div>
+<div class="modal" id="imodal" hidden>
+  <div class="mbox">
+    <p id="imsg"></p>
+    <div class="acts"><button class="btn" data-act="doimport">Agregar a mis días</button><button class="btn ghost" data-act="noimport">Ahora no</button></div>
+  </div>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="mbox">
+    <p><b>Copiá el texto a mano</b> (mantené apretado y elegí Copiar):</p>
+    <textarea id="mtext" readonly></textarea>
+    <div class="acts"><button class="btn ghost" data-act="closem">Cerrar</button></div>
+  </div>
+</div>
+<script>/*@@JS@@*/</script>
+</body>
+</html>
