@@ -10,7 +10,7 @@ const MAX_B64 = 2_500_000; // ~1,8 MB de imagen
 const PROMPT = `Esta es una captura de la app de Disney (pantalla "Mis planes" u otra similar). Extraé SOLO las reservas que se ven completas y respondé ÚNICAMENTE con JSON válido, sin texto extra ni markdown, con este formato:
 {"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"nombre tal como aparece","tipo":"atraccion","lightning":true,"inicio":"12:25","fin":"13:25"}]}
 Reglas:
-- "fecha": el día marcado arriba (por ejemplo "mié, dic 16" => dia 16, mes 12). Si no se ve, null.
+- "fecha": el día al que pertenecen las reservas, si aparece ARRIBA de ellas (por ejemplo "mié, dic 16" o "diciembre 16, 2026" => dia 16, mes 12). Si no se ve, null. Una fecha que aparece como título DEBAJO de las reservas es de la sección siguiente: no la uses.\n- Si hay reservas debajo de un título con otra fecha, no las incluyas.
 - "tipo": "atraccion" para juegos y atracciones (incluye las de Lightning Lane Multi Pass, Single Pass o Premier Pass); "restaurante" para restaurantes, comidas, almuerzos, cenas, desayunos, cafés y reservas con servicio de mesa; "otro" para shows, personajes, eventos, tours o cualquier otra cosa.
 - "lightning": true si la tarjeta dice Lightning Lane, si no false.
 - Horas en 24 h con formato HH:MM (6:35 p.m. = 18:35, 12:25 p.m. = 12:25, 12:10 a.m. = 00:10).
@@ -70,30 +70,37 @@ export function parseReservas(raw) {
   return { fecha: f, reservas };
 }
 
+// Espera como mucho `ms`: si el modelo tarda más, se sigue con lo que haya.
+const limite = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tardó más de ' + ms / 1000 + ' s')), ms))]);
+
 async function leer(env, img) {
   const t0 = Date.now();
   const errores = [];
   const msgs = [{ role: 'user', content: [{ type: 'text', text: PROMPT }, { type: 'image_url', image_url: { url: img } }] }];
-  // Orden pensado para velocidad: primero Qwen sin "pensar" (lo que más tarda), después con razonamiento mínimo,
-  // después el modelo chico, y recién al final Qwen con sus valores por defecto (el más lento).
-  const intentos = [
-    ['qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1000, temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false } })],
-    ['qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1200, temperature: 0, reasoning_effort: 'low' })],
-    ['moondream', () => env.AI.run(MODEL_OCR, { task: 'query', image: img, question: PROMPT })],
-    ['qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1500 })],
-  ];
-  for (let i = 0; i < intentos.length; i++) {
-    const [modelo, run] = intentos[i];
+  const probar = async (n, modelo, run, ms) => {
     try {
-      const r = await run();
-      const t = textOf(r);
+      const t = textOf(await limite(run(), ms));
       const p = parseReservas(t);
-      if (p) return { ok: true, ...p, ms: Date.now() - t0, modelo, intento: i + 1 };
-      errores.push(`intento ${i + 1}: sin JSON (${t.slice(0, 120).replace(/\s+/g, ' ')})`);
+      if (p) return { p, modelo, intento: n };
+      errores.push(`intento ${n}: sin JSON (${t.slice(0, 120).replace(/\s+/g, ' ')})`);
     } catch (e) {
-      errores.push(`intento ${i + 1}: ${String(e && e.message || e).slice(0, 160)}`);
+      errores.push(`intento ${n}: ${String(e && e.message || e).slice(0, 160)}`);
     }
-  }
+    return null;
+  };
+  // Para que no tarde: se lanzan a la vez el modelo grande (sin "pensar") y el chico, que es más rápido.
+  // Se prefiere el grande: si el chico llega primero, se espera al grande unos segundos más y, si no llega, se usa el chico.
+  const A = probar(1, 'qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 700, temperature: 0, reasoning_effort: 'low', chat_template_kwargs: { enable_thinking: false } }), 22000);
+  const B = probar(2, 'moondream', () => env.AI.run(MODEL_OCR, { task: 'query', image: img, question: PROMPT }), 22000);
+  const first = await Promise.race([A.then((r) => ({ k: 'A', r })), B.then((r) => ({ k: 'B', r }))]);
+  let res = null;
+  if (first.k === 'A') res = first.r || (await B);
+  else if (first.r) res = (await Promise.race([A, new Promise((ok) => setTimeout(() => ok(null), 5000))])) || first.r;
+  else res = await A;
+  // Último recurso, uno por vez: el modelo grande con razonamiento mínimo y después con sus valores por defecto.
+  if (!res) res = await probar(3, 'qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1200, temperature: 0, reasoning_effort: 'low' }), 25000);
+  if (!res) res = await probar(4, 'qwen', () => env.AI.run(MODEL, { messages: msgs, max_tokens: 1500 }), 30000);
+  if (res) return { ok: true, ...res.p, ms: Date.now() - t0, modelo: res.modelo, intento: res.intento };
   return { ok: false, error: 'No pude leer la captura', detalle: errores.join(' | ').slice(0, 600), ms: Date.now() - t0 };
 }
 
