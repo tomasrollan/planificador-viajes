@@ -1628,8 +1628,8 @@ function doneExtra(day){
   ids.sort(function(a,b){var x=day.done[a].t||'',y=day.done[b].t||'';return x<y?-1:x>y?1:0});
   return {n:ids.length,h:ids.map(function(id){
     var r=RIDES[id],n=dn(day,id);
-    return '<div class="pc dn"><div class="phead">'+icoHtml(r)+'<span class="pb"><span class="pt">'+(day.done[id].t?'Hecha a las '+day.done[id].t:'Hecha')+' · fuera del plan</span><b>'+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+'</small> <span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span></span></div>'+
-    '<button class="pdone" data-act="undone" data-id="'+id+'" aria-label="Restar una vez: '+esc(r.name)+'">−</button></div>';
+    return '<div class="pc dn"><div class="phead">'+icoHtml(r)+'<span class="pb"><span class="pt">'+(day.done[id].t?'Hecha a las '+day.done[id].t:'Hecha')+' · fuera del plan</span><b>'+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+'</small> <span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+intBadge(r)+'<button class="lnk" data-act="undone" data-id="'+id+'" style="display:block;margin:2px 0 0;min-height:32px">Desmarcar</button></span></div>'+
+    '<span class="pdone on" role="img" aria-label="Hecha" style="display:grid;place-items:center">'+(n>1?'×'+n:'✓')+'</span></div>';
   }).join('')};
 }
 function renderPlan(day){
