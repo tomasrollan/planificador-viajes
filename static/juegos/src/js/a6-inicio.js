@@ -7,18 +7,21 @@ if(/^#p=/.test(location.hash)){
     document.getElementById('imodal').hidden=false;
   }
 }
-if(/^#s=/.test(location.hash)){
-  var jc0=location.hash.slice(3).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+var AUTOJ=false,QS=(location.search.match(/[?&]s=([A-Za-z0-9]{6})(?:&|$)/)||[])[1];
+if(/^#s=/.test(location.hash)||QS){
+  var viaQ=!/^#s=/.test(location.hash),jc0=(viaQ?QS:location.hash.slice(3)).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!viaQ){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
   if(SYRE.test(jc0)){
-    if(SY&&SY.code===jc0){setTimeout(function(){toast('Ya estás en este plan compartido ✔')},400)}
+    if(SY&&SY.code===jc0){if(!viaQ)setTimeout(function(){toast('Ya estás en este plan compartido ✔')},400)}
+    /* Abierta desde el ícono con el código y sin nada cargado: se une sola */
+    else if(viaQ&&!SY&&!hasItems(S)){AUTOJ=true;setTimeout(function(){syJoin(jc0)},50)}
     else{SYS.pendJoin=jc0;capShow('<h2>👥 Te invitaron a un plan compartido</h2><p>Código <b>'+jc0+'</b>. Si te unís, este celu va a ver y editar el mismo plan en vivo.</p><p class="fine">No se pierde nada: lo que ya tenías acá se suma al plan compartido.'+(SY?' Vas a salir del plan compartido en el que estás ahora ('+SY.code+').':'')+'</p><div class="acts"><button class="btn" data-act="syjoinok">Unirme</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>')}
   }
 }
 try{if(localStorage.getItem('pj_geo_v1')==='1'&&navigator.geolocation){GEO=true;geoStart()}}catch(e){}
-renderAll();renderSy();if(SY)syncNow();pushSync();
+renderAll();renderSy();syInstall();if(SY)syncNow();pushSync();
 if(UIY>0){setTimeout(function(){window.scrollTo(0,UIY)},60);setTimeout(function(){window.scrollTo(0,UIY);UIY=0},700)}
-if(S.days.some(dayHas)||SY)obEnd();
+if(S.days.some(dayHas)||SY||AUTOJ)obEnd();
 else if(!OB&&document.getElementById('cmodal').hidden&&document.getElementById('imodal').hidden)obStep(1);
 /* si el navegador perdió lo guardado, se recupera de la copia espejo */
 if(!hasItems(S)){idbGet(function(v){

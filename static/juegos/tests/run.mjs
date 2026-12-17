@@ -139,6 +139,12 @@ await prueba('pronóstico por hora: se guarda el último y se devuelve cuando la
   assert.equal((await pedir(entorno(), '/api/pron?p=zz')).status, 503);
   assert.equal((await pedir(entorno({ AVISOS: {} }), '/api/pron?p=zz')).status, 400);
 });
+await prueba('manifest con el código del plan compartido (ícono de iPhone)', async () => {
+  const env = { ASSETS: { fetch: async () => new Response(readFileSync(join(here, '../public/manifest.webmanifest'), 'utf8')) } };
+  const m = await (await pedir(env, '/api/manifest?s=9t4a6g')).json();
+  assert.equal(m.start_url, '/?s=9T4A6G'); assert.equal(m.icons[0].src, '/icon-192.png'); assert.equal(m.display, 'standalone');
+  assert.equal((await (await pedir(env, '/api/manifest?s=<x>')).json()).start_url, '/');
+});
 await prueba('lo que no es /api va a los archivos de la app', async () => assert.equal(await (await pedir(entorno(), '/')).text(), 'asset'));
 
 console.log('App');
@@ -275,6 +281,16 @@ await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e i
   a.click(a.$('[data-act=capok]'));
   const p = a.plan(); assert.equal(p.days.length, 1); assert.equal(Object.keys(p.days[0].items).length, 2);
   assert.deepEqual(a.errs, []);
+});
+await prueba('ícono de inicio con el código: una app vacía se une sola al plan compartido', async () => {
+  const env = entorno();
+  const a = await abrir(dia({ 'mk__space-mountain': { time: '12:25', ll: true } }), { env });
+  a.click(a.$('#syb')); a.click(a.$('[data-act=sala2]')); a.click(a.$('[data-act=synew]')); await wait(400);
+  const code = JSON.parse(a.w.localStorage.getItem('pj_sala_v1')).code;
+  const b = await abrir({}, { env, hash: '?s=' + code }); await wait(900);
+  assert.equal(JSON.parse(b.w.localStorage.getItem('pj_sala_v1')).code, code);
+  assert.ok(b.plan().days.some((d) => d.items['mk__space-mountain']), 've lo mismo que el otro celu');
+  assert.ok(!b.$('[data-act=syjoinok]'), 'sin cartel de invitación'); assert.deepEqual(b.errs, []);
 });
 await prueba('plan en vivo entre dos celus: se fusionan cambios hechos a la vez', async () => {
   const env = entorno();

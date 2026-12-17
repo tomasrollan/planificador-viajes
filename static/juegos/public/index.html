@@ -1428,6 +1428,7 @@ function syncNow(){
 }
 function syQueue(){if(!SY||SYS.applying)return;clearTimeout(SYS.tm);SYS.tm=setTimeout(syncNow,700)}
 function renderSy(){
+  syInstall();
   var b=document.getElementById('syb');if(!b)return;
   b.className='syb'+(SY?(SYS.err>1?' err':' on'):'');
   var no=(SY&&SYS.others||[]).length;
@@ -1487,6 +1488,18 @@ document.addEventListener('focusout',function(){setTimeout(function(){if(SYS.dir
 setInterval(function(){if(SY&&!document.hidden)syncNow()},10000);
 document.addEventListener('visibilitychange',function(){if(SY&&!document.hidden)syncNow()});
 window.addEventListener('online',function(){if(SY)syncNow()});
+/* iPhone: la app agregada a inicio guarda aparte del navegador. Mientras estés en un plan compartido, la dirección
+   y el manifest llevan el código, así el ícono que se agregue abre ya unido al mismo plan. */
+function isStandalone(){try{return !!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone)}catch(e){return false}}
+function syInstall(){
+  try{
+    if(!isIos()||isStandalone())return;
+    var want=location.pathname+(SY?'?s='+SY.code:'');
+    if(location.pathname+location.search!==want&&!location.hash)history.replaceState(null,'',want);
+    var l=document.querySelector('link[rel=manifest]'),h=SY?'/api/manifest?s='+SY.code:'manifest.webmanifest';
+    if(l&&l.getAttribute('href')!==h)l.setAttribute('href',h);
+  }catch(e){}
+}
 /* ---- Notificaciones al celu (Web Push) ---- */
 var PUSH=false,PUSHLAST='',PUSHTM=null,PUSHASK=false;
 try{PUSH=localStorage.getItem('pj_push_v1')==='1';PUSHASK=localStorage.getItem('pj_pushask_v1')==='1'}catch(e){}
@@ -1889,7 +1902,7 @@ function renderPlan(day){
     return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(dps(day).map(function(k){return PK[k].name}).join(' y '))+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane con el botón 📷. Acá vas a ver tu plan y qué conviene hacer en cada momento.</p><div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+
     (function(){var dx=doneExtra(day),sv=showsCount(day,true),tot=dx.n+sv;return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dx.h+'</div>'+showsPlan(day,true):''})()+
     (Object.keys(day.done||{}).length?'<div class="card sum">'+prog+'</div>':'')+
-    (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».':'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
+    (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».'+(SY?' El ícono va a abrir ya unido al plan compartido '+SY.code+'.':''):'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
   }
   var w=warnings(day),e=estimate(day);
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});
@@ -2334,18 +2347,21 @@ if(/^#p=/.test(location.hash)){
     document.getElementById('imodal').hidden=false;
   }
 }
-if(/^#s=/.test(location.hash)){
-  var jc0=location.hash.slice(3).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+var AUTOJ=false,QS=(location.search.match(/[?&]s=([A-Za-z0-9]{6})(?:&|$)/)||[])[1];
+if(/^#s=/.test(location.hash)||QS){
+  var viaQ=!/^#s=/.test(location.hash),jc0=(viaQ?QS:location.hash.slice(3)).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!viaQ){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
   if(SYRE.test(jc0)){
-    if(SY&&SY.code===jc0){setTimeout(function(){toast('Ya estás en este plan compartido ✔')},400)}
+    if(SY&&SY.code===jc0){if(!viaQ)setTimeout(function(){toast('Ya estás en este plan compartido ✔')},400)}
+    /* Abierta desde el ícono con el código y sin nada cargado: se une sola */
+    else if(viaQ&&!SY&&!hasItems(S)){AUTOJ=true;setTimeout(function(){syJoin(jc0)},50)}
     else{SYS.pendJoin=jc0;capShow('<h2>👥 Te invitaron a un plan compartido</h2><p>Código <b>'+jc0+'</b>. Si te unís, este celu va a ver y editar el mismo plan en vivo.</p><p class="fine">No se pierde nada: lo que ya tenías acá se suma al plan compartido.'+(SY?' Vas a salir del plan compartido en el que estás ahora ('+SY.code+').':'')+'</p><div class="acts"><button class="btn" data-act="syjoinok">Unirme</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>')}
   }
 }
 try{if(localStorage.getItem('pj_geo_v1')==='1'&&navigator.geolocation){GEO=true;geoStart()}}catch(e){}
-renderAll();renderSy();if(SY)syncNow();pushSync();
+renderAll();renderSy();syInstall();if(SY)syncNow();pushSync();
 if(UIY>0){setTimeout(function(){window.scrollTo(0,UIY)},60);setTimeout(function(){window.scrollTo(0,UIY);UIY=0},700)}
-if(S.days.some(dayHas)||SY)obEnd();
+if(S.days.some(dayHas)||SY||AUTOJ)obEnd();
 else if(!OB&&document.getElementById('cmodal').hidden&&document.getElementById('imodal').hidden)obStep(1);
 /* si el navegador perdió lo guardado, se recupera de la copia espejo */
 if(!hasItems(S)){idbGet(function(v){

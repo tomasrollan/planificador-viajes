@@ -15,6 +15,18 @@ export { sacarPronostico } from './worker/pronostico.js';
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/manifest') {
+      // Manifest con el código del plan compartido: en iPhone la app del ícono guarda aparte del navegador,
+      // así que el ícono tiene que abrir ya con el código para unirse solo.
+      const s = (url.searchParams.get('s') || '').toUpperCase();
+      const r = await env.ASSETS.fetch(new Request(new URL('/manifest.webmanifest', url)));
+      let m; try { m = await r.json(); } catch { return new Response('{}', { status: 502 }); }
+      if (/^[A-HJ-NP-Z2-9]{6}$/.test(s)) m.start_url = '/?s=' + s;
+      else m.start_url = '/';
+      m.scope = '/';
+      m.icons = (m.icons || []).map((i) => ({ ...i, src: '/' + String(i.src).replace(/^\.?\//, '') }));
+      return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
     if (url.pathname === '/api/pron') return pronApi(req, env, url);
     if (url.pathname === '/api/ruta') return rutaApi(req, env, url, ctx);
     if (url.pathname.startsWith('/api/push/')) return pushApi(req, env, url);

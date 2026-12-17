@@ -117,7 +117,7 @@ function renderPlan(day){
     return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(dps(day).map(function(k){return PK[k].name}).join(' y '))+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane con el botón 📷. Acá vas a ver tu plan y qué conviene hacer en cada momento.</p><div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+
     (function(){var dx=doneExtra(day),sv=showsCount(day,true),tot=dx.n+sv;return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dx.h+'</div>'+showsPlan(day,true):''})()+
     (Object.keys(day.done||{}).length?'<div class="card sum">'+prog+'</div>':'')+
-    (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».':'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
+    (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».'+(SY?' El ícono va a abrir ya unido al plan compartido '+SY.code+'.':''):'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
   }
   var w=warnings(day),e=estimate(day);
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});

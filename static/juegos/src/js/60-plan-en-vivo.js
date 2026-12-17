@@ -113,6 +113,7 @@ function syncNow(){
 }
 function syQueue(){if(!SY||SYS.applying)return;clearTimeout(SYS.tm);SYS.tm=setTimeout(syncNow,700)}
 function renderSy(){
+  syInstall();
   var b=document.getElementById('syb');if(!b)return;
   b.className='syb'+(SY?(SYS.err>1?' err':' on'):'');
   var no=(SY&&SYS.others||[]).length;
@@ -172,3 +173,15 @@ document.addEventListener('focusout',function(){setTimeout(function(){if(SYS.dir
 setInterval(function(){if(SY&&!document.hidden)syncNow()},10000);
 document.addEventListener('visibilitychange',function(){if(SY&&!document.hidden)syncNow()});
 window.addEventListener('online',function(){if(SY)syncNow()});
+/* iPhone: la app agregada a inicio guarda aparte del navegador. Mientras estés en un plan compartido, la dirección
+   y el manifest llevan el código, así el ícono que se agregue abre ya unido al mismo plan. */
+function isStandalone(){try{return !!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone)}catch(e){return false}}
+function syInstall(){
+  try{
+    if(!isIos()||isStandalone())return;
+    var want=location.pathname+(SY?'?s='+SY.code:'');
+    if(location.pathname+location.search!==want&&!location.hash)history.replaceState(null,'',want);
+    var l=document.querySelector('link[rel=manifest]'),h=SY?'/api/manifest?s='+SY.code:'manifest.webmanifest';
+    if(l&&l.getAttribute('href')!==h)l.setAttribute('href',h);
+  }catch(e){}
+}
