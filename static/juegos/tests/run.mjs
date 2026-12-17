@@ -301,6 +301,10 @@ await prueba('ícono de inicio con el código: una app vacía se une sola al pla
   assert.ok(b.plan().days.some((d) => d.items['mk__space-mountain']), 've lo mismo que el otro celu');
   assert.ok(!b.$('[data-act=syjoinok]'), 'sin cartel de invitación'); assert.deepEqual(b.errs, []);
   assert.match(a.d.cookie, new RegExp('pj_s=' + code), 'el código queda en una cookie');
+  const n = await abrir({}, { env }); assert.match(T(n.$('#cbox')), /Ya te compartieron un plan/);
+  n.$('#syin').value = code.toLowerCase(); n.click(n.$('[data-act=syjoin]')); await wait(900);
+  assert.equal(JSON.parse(n.w.localStorage.getItem('pj_sala_v1')).code, code, 'app vacía: se une con el código desde la primera pantalla');
+  assert.ok(n.plan().days.some((d) => d.items['mk__space-mountain'])); assert.equal(n.w.localStorage.getItem('pj_ob_v1'), '1'); assert.deepEqual(n.errs, []);
   const c = await abrir({}, { env, cookie: 'pj_s=' + code }); await wait(900);
   assert.equal(JSON.parse(c.w.localStorage.getItem('pj_sala_v1')).code, code, 'con solo la cookie también se une');
   c.click(c.$('#syb')); const salir = c.$('[data-act=syleave]') || c.$('[data-act=syleave2]');

@@ -166,6 +166,7 @@ function syJoin(code){
     var remote=cleanDays(res.j.doc&&res.j.doc.days),snap=JSON.stringify(S);
     SY={code:code,v:res.j.v,base:cl(remote)};syStore();SYS.err=0;SYS.last=Date.now();
     var joined=cleanDays(joinMerge(cleanDays(S.days),remote));
+    try{obEnd()}catch(e){}
     S.cur=null;syApply(joined);if(goToday())renderAll();renderSy();
     salaModal('Ya estás en el plan compartido.');
     syncNow();

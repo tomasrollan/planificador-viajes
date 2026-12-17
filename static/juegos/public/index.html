@@ -1481,6 +1481,7 @@ function syJoin(code){
     var remote=cleanDays(res.j.doc&&res.j.doc.days),snap=JSON.stringify(S);
     SY={code:code,v:res.j.v,base:cl(remote)};syStore();SYS.err=0;SYS.last=Date.now();
     var joined=cleanDays(joinMerge(cleanDays(S.days),remote));
+    try{obEnd()}catch(e){}
     S.cur=null;syApply(joined);if(goToday())renderAll();renderSy();
     salaModal('Ya estás en el plan compartido.');
     syncNow();
@@ -1778,7 +1779,7 @@ function nextIso(iso){var p=iso.split('-').map(Number),x=new Date(p[0],p[1]-1,p[
 function obStep(n){
   var d=cur(),paso='<p class="fine" style="margin:0 0 4px">Paso '+n+' de 4</p>',skip='<div><button class="lnk" data-act="obskip" style="margin:6px 0 0">Saltar</button></div>';
   U.modal='ob';
-  if(n===1)capShow(paso+'<h2>¡Hola! Armemos tu día</h2><p>¿A qué parque vas?</p><div class="parks">'+PARKS.map(function(p){return '<button class="park" data-act="obpark" data-park="'+p.id+'">'+p.emoji+' '+p.name+'</button>'}).join('')+'</div>'+skip);
+  if(n===1)capShow(paso+'<h2>¡Hola! Armemos tu día</h2><p>¿A qué parque vas?</p><div class="parks">'+PARKS.map(function(p){return '<button class="park" data-act="obpark" data-park="'+p.id+'">'+p.emoji+' '+p.name+'</button>'}).join('')+'</div>'+(SY?'':'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p style="margin:0 0 6px"><b>👥 ¿Ya te compartieron un plan?</b></p><p class="fine" style="margin:0 0 6px">Poné el código de 6 letras y números y ves lo mismo que el resto del grupo.</p><div class="row2" style="margin-top:0"><input type="text" id="syin" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="Ej: K7M2QX" aria-label="Código del plan compartido" style="text-transform:uppercase"><button class="btn" data-act="syjoin">Unirme</button></div></div>')+skip);
   else if(n===2){
     var t=todayOrl(),tm=t?nextIso(t):'';
     capShow(paso+'<h2>¿Qué día vas a '+esc(PK[d.park].name)+'?</h2><div class="acts">'+(t?'<button class="btn" data-act="obdate" data-d="'+t+'">Hoy · '+fmtDate(t)+'</button><button class="btn ghost" data-act="obdate" data-d="'+tm+'">Mañana · '+fmtDate(tm)+'</button>':'')+'</div><div class="row2"><label>Otro día <input type="date" id="obd"></label><button class="btn ghost" data-act="obdate" data-d="">Seguir</button></div>'+skip);
@@ -1902,7 +1903,7 @@ function renderPlan(day){
   var top='';
   if(!L.length&&!hasX){
     var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
-    return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(dps(day).map(function(k){return PK[k].name}).join(' y '))+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane con el botón 📷. Acá vas a ver tu plan y qué conviene hacer en cada momento.</p><div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+
+    return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(dps(day).map(function(k){return PK[k].name}).join(' y '))+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane con el botón 📷. Acá vas a ver tu plan y qué conviene hacer en cada momento.</p>'+(SY?'':'<p style="margin:8px 0 0"><button class="lnk" data-act="sala2" style="margin:0">👥 ¿Te compartieron un plan? Unite con el código</button></p>')+'<div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+
     (function(){var dx=doneExtra(day),sv=showsCount(day,true),tot=dx.n+sv;return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dx.h+'</div>'+showsPlan(day,true):''})()+
     (Object.keys(day.done||{}).length?'<div class="card sum">'+prog+'</div>':'')+
     (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».'+(SY?' El ícono va a abrir ya unido al plan compartido '+SY.code+'.':''):'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
