@@ -71,8 +71,11 @@ function whatNow(day){
   var open=wins.filter(function(w){return w.st==='open'}).sort(function(a,b){return a.d-b.d})[0];
   var soon=wins.filter(function(w){return w.st==='soon'}).sort(function(a,b){return a.d-b.d})[0];
   var excl={};planList(day).forEach(function(x){if(x.it.ll)excl[x.r.id]=1});
+  /* Si la de tu Lightning Lane está cerrada o con falla, no se manda a nadie ahí: se avisa y se sugiere otra cosa */
+  var lead=open||null,hop=(soon&&soon.r.park!==day.park)?45:0;
+  if(!lead&&soon&&soon.d<=15+hop)lead=soon;
+  if(lead&&isDown(lead.r)){var alt=(L&&L.data)?cands(day,excl).sort(rank):[];return {kind:'down',w:lead,list:alt.slice(0,12)}}
   if(open)return {kind:'go',w:open};
-  var hop=(soon&&soon.r.park!==day.park)?45:0;
   if(soon&&soon.d<=15+hop)return {kind:'head',w:soon,hop:hop};
   if(!(L&&L.data))return {kind:'wait',w:soon};
   var cs=cands(day,excl);
@@ -99,6 +102,11 @@ function nowHtml(day){
   if(x.kind==='go'){
     h+='<p class="big">⚡ Andá a <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time+'.':' hasta las '+w.endTxt+' (te quedan <b>'+w.d+' min</b>).')+'</p>'+
     '<div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'<button class="mini" data-act="done" data-id="'+w.r.id+'">✓ Ya la hice</button></div>'+(distTxt(w.r)?'<p class="fine">'+distTxt(w.r)+'</p>':'');
+  }else if(x.kind==='down'){
+    h+='<p class="big">⚠️ <b>'+esc(w.r.name)+'</b> está cerrada o con falla ahora. Tu Lightning Lane es '+(w.st==='open'?(w.est?'desde las '+w.it.time:'hasta las '+w.endTxt+' (te quedan <b>'+w.d+' min</b>)'):'a las '+w.it.time+' (en '+fmtMin(w.d)+')')+'.</p>'+
+    '<p class="fine" style="margin-top:0">No vayas todavía. Mirá la app de Disney: cuando una atracción falla durante tu franja, suelen cambiarte la reserva por un pase para volver más tarde o usar en otra. Acá te aviso cuando reabra.</p>'+
+    (x.list.length?'<p style="margin:8px 0 2px"><b>Mientras tanto:</b></p>'+x.list.map(function(c){return candRow(c,day)}).join(''):'')+
+    '<div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'<button class="mini" data-act="done" data-id="'+w.r.id+'">✓ Ya la hice</button></div>';
   }else if(x.kind==='head'){
     h+='<p class="big">⚡ Andá yendo a <b>'+esc(w.r.name)+'</b>: tu Lightning Lane empieza en <b>'+fmtMin(w.d)+'</b> ('+w.it.time+')'+(x.hop?' y es en <b>'+esc(PK[w.r.park].name)+'</b>. Calculá unos 45 min para cambiar de parque':'')+'.</p><div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'</div>'+(distTxt(w.r)?'<p class="fine">'+distTxt(w.r)+'</p>':'');
   }else if(x.kind==='wait'){
@@ -113,7 +121,7 @@ function nowHtml(day){
   }else{
     h+='<p class="fine">No encontré atracciones abiertas con espera para sugerir ahora (o ya hiciste todas).</p>';
   }
-  if(x.kind==='fit'||x.kind==='free'||x.kind==='nofit'||x.kind==='none')h+='<div class="acts">'+(tot>3?'<button class="mini" data-act="nowmore">🔄 Ver otras opciones</button>':'')+'<button class="mini" data-act="nowref">Actualizar esperas</button></div>';
+  if(x.kind==='fit'||x.kind==='free'||x.kind==='nofit'||x.kind==='none'||x.kind==='down')h+='<div class="acts">'+(tot>3?'<button class="mini" data-act="nowmore">🔄 Ver otras opciones</button>':'')+'<button class="mini" data-act="nowref">Actualizar esperas</button></div>';
   var foot=[];
   if(L&&L.data)foot.push('Esperas de hace '+Math.max(0,Math.round((Date.now()-L.ts)/60000))+' min.');
   if(!isToday(day))foot.push('Este día tiene otra fecha: uso las esperas de ahora, sin tus franjas.');
@@ -141,7 +149,10 @@ function watchLive(){
 }
 function alertsHtml(day){
   var h='',n=nowMin();
+  /* En Mi plan, «¿Qué hago ahora?» ya habla de tu próxima Lightning Lane: no se repite acá arriba */
+  var wn=(U.view==='plan'&&isToday(day))?whatNow(day):null,dup=wn&&wn.w?wn.w.r.id:'',dwn=wn&&wn.kind==='down'?wn.w.r.id:'';
   llWins(day).forEach(function(w){
+    if(w.r.id===dup&&w.st!=='late')return;
     var go=LOC[w.r.id]?'<a href="'+mapsUrl(w.r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'';
     if(w.st==='open')h+='\u0001<div class="al go"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time:' · te quedan <b>'+w.d+' min</b> (hasta '+w.endTxt+')')+'</span>'+go+'</div>';
     else if(w.st==='soon'&&w.d<=30)h+='\u0001<div class="al"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane empieza en <b>'+w.d+' min</b> ('+w.it.time+')</span>'+go+'</div>';
@@ -153,6 +164,7 @@ function alertsHtml(day){
   });
   EVTS.forEach(function(x){
     var r=RIDES[x.id];if(!r||dps(day).indexOf(r.park)<0)return;
+    if(x.q==null&&!x.up&&x.id===dwn)return;
     if(x.q!=null){h+='\u0001<div class="al ok"><span>🔔 <b>'+esc(r.name)+'</b> bajó a <b>'+x.q+' min</b> (pediste aviso con '+x.th+' o menos).</span>'+(LOC[r.id]?'<a href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'')+'<button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';return}
     h+='\u0001<div class="al '+(x.up?'ok':'bad')+'"><span>'+(x.up?'🟢 <b>'+esc(r.name)+'</b> reabrió':'⚠️ <b>'+esc(r.name)+'</b> se cerró o tiene una falla')+'</span><button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';
   });

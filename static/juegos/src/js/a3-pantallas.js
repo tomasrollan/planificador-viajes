@@ -120,6 +120,8 @@ function renderPlan(day){
     (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».'+(SY?' El ícono va a abrir ya unido al plan compartido '+SY.code+'.':''):'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
   }
   var w=warnings(day),e=estimate(day);
+  /* La falla de tu Lightning Lane ya la cuenta «¿Qué hago ahora?»: no se repite en «Ojo con esto» */
+  var wn0=isToday(day)?whatNow(day):null;if(wn0&&wn0.kind==='down')w=w.filter(function(t){return t.indexOf(wn0.w.r.name+' figura cerrada')!==0});
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});
   return top+'<div class="ch" style="margin:2px 2px 6px"><h2 class="h2">Tu plan</h2><button class="lnk" data-act="sala" style="margin:0">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div><p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
   (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+

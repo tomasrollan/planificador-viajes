@@ -1,5 +1,5 @@
 /* Guarda la app para que abra sin señal o con poca señal. Las esperas en vivo y las fotos siguen necesitando internet. */
-var C='pj-juegos-v55';
+var C='pj-juegos-v56';
 var SHELL=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','badge-96.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}));

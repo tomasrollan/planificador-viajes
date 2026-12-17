@@ -49,10 +49,11 @@ const IMG = 'data:image/jpeg;base64,' + 'A'.repeat(64);
 const RESP = '```json\n{"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"Space Mountain","tipo":"atraccion","lightning":true,"inicio":"12:25","fin":"1:25 p.m."},{"nombre":"Be Our Guest","tipo":"restaurante","lightning":false,"inicio":"12:45","fin":null}]}\n```';
 
 // ---------- App en jsdom ----------
+const CAIDAS = new Set(); // atracciones que la fuente de mentira da con falla
 const PRON = { 'Mad Tea Party': [10, 15, 5, 30, 40], 'Haunted Mansion': [50, 20, 10, 60, 25] }; // pronóstico por hora desde las 8
 const MAN = new Date(Date.parse(HOY + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
 const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
-  .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } }, ...(PRON[name] ? { forecast: PRON[name].map((v, k) => ({ time: HOY + 'T' + String(8 + k).padStart(2, '0') + ':00:00-05:00', waitTime: v, percentage: v })) } : {}) }))
+  .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: CAIDAS.has(name) ? 'DOWN' : 'OPERATING', queue: { STANDBY: { waitTime: CAIDAS.has(name) ? null : w } }, ...(PRON[name] ? { forecast: PRON[name].map((v, k) => ({ time: HOY + 'T' + String(8 + k).padStart(2, '0') + ':00:00-05:00', waitTime: v, percentage: v })) } : {}) }))
   .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00', endTime: HOY + 'T' + tt(N + 60) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
 function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null, cookie = '' } = {}) {
   return new Promise((res) => {
@@ -200,10 +201,21 @@ await prueba('«¿Qué hago ahora?» tiene en cuenta cuánto dura cada atracció
   assert.ok(s.includes('Mad Tea Party')); assert.ok(!s.includes('Jungle Cruise'));
   assert.match(T(a.$('.nowc .sgr .sub')), /dura ~5 min/);
 });
+await prueba('Lightning Lane abierta pero la atracción con falla: un solo mensaje, sin mandarte ahí', async () => {
+  const a = await abrir(dia({ 'mk__space-mountain': { time: tt(N - 10), end: tt(N + 30), ll: true } }));
+  assert.match(T(a.$('.nowc')), /Andá a Space Mountain/);
+  CAIDAS.add('Space Mountain'); let b; try { b = await abrir(dia({ 'mk__space-mountain': { time: tt(N - 10), end: tt(N + 30), ll: true } })); } finally { CAIDAS.clear(); }
+  const now = T(b.$('.nowc')); a.$$ = b.$$; a.$ = b.$; a.errs = b.errs;
+  assert.doesNotMatch(now, /Andá a/); assert.match(now, /Space Mountain está cerrada o con falla ahora/); assert.match(now, /Mientras tanto/); assert.match(now, /Mad Tea Party/);
+  assert.equal(a.$$('#alerts .al').filter((e) => /Space Mountain/.test(T(e))).length, 0);
+  assert.ok(!a.$('.warn') || !/Space Mountain figura cerrada/.test(T(a.$('.warn'))));
+  assert.deepEqual(a.errs, []);
+});
 await prueba('avisos de Lightning Lane y regla de Tier 1 solo antes de usar la primera', async () => {
   const items = { 'mk__big-thunder-mountain-railroad': { time: '09:00', ll: true }, 'mk__space-mountain': { time: tt(N + 20), end: tt(N + 80), ll: true } };
   const a = await abrir(dia(items));
-  assert.match(T(a.$('#alerts')), /Space Mountain.*empieza en/);
+  assert.equal(T(a.$('#alerts')).split('Lightning Lane de Space Mountain').length, 2, 'la próxima Lightning Lane se nombra una sola vez');
+  assert.equal(a.$$('#alerts .al').filter((e) => /Space Mountain/.test(T(e))).length, 0, 'sin cartel repetido arriba');
   assert.match(T(a.$('.warn')), /Tier 1/);
   const b = await abrir(dia(items, { done: { 'mk__big-thunder-mountain-railroad': { n: 1, t: '09:10' } } }));
   assert.equal(b.$('.warn'), null);
