@@ -132,7 +132,8 @@ await prueba('pronóstico por hora: se guarda el último y se devuelve cuando la
   try {
     assert.equal((await pronDe(st, {}, 'hs')).e.length, 1); await pronDe(st, {}, 'hs'); assert.equal(pedidos, 1, 'no vuelve a pedir antes de media hora');
     const g = await st.get('fc:hs'); g.t = 0; await st.put('fc:hs', g); trae = false;
-    const r = await pronDe(st, {}, 'hs'); assert.equal(pedidos, 2); assert.equal(r.d, '2026-12-16'); assert.equal(r.e[0].n, 'Toy Story Mania!');
+    const r = await pronDe(st, {}, 'hs'); assert.equal(pedidos, 2);
+    ld[0].name = 'Otra'; trae = true; g.t = 0; await st.put('fc:hs', g); assert.deepEqual((await pronDe(st, {}, 'hs')).e.map((x) => x.n), ['Otra', 'Toy Story Mania!'], 'del mismo día se conserva lo que ya no viene'); assert.equal(r.d, '2026-12-16'); assert.equal(r.e[0].n, 'Toy Story Mania!');
     assert.equal((await pronDe(st, {}, 'xx')).ok, false);
   } finally { globalThis.fetch = real; }
   assert.equal((await pedir(entorno(), '/api/pron?p=zz')).status, 503);
@@ -257,6 +258,7 @@ await prueba('pronóstico por hora: sirve de referencia para mañana y acomoda l
   assert.match(T(a.$('select[data-act=time]')), /09:00 · ~15 min/); assert.match(T(fc), /Más fila: 12 h · ~40 min/); assert.match(T(fc), /Referencia: el pronóstico del/);
   assert.ok(!a.$$('.ride').some((e) => /Space Mountain/.test(T(e)) && /Menos fila/.test(T(e))), 'sin pronóstico no se inventa');
   assert.ok(JSON.parse(a.w.localStorage.getItem('pj_fc_v1')).mk.r['mk__haunted-mansion']);
+  if (HOY <= '2026-12-17') assert.equal(Object.keys(JSON.parse(a.w.localStorage.getItem('pj_fc_v1')).hs.r).length, 7, 'respaldo de Hollywood Studios: los 7 nombres se reconocen');
   assert.deepEqual(a.errs, []);
 });
 await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e ignora restaurantes', async () => {

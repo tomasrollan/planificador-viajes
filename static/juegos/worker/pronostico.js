@@ -31,7 +31,11 @@ export async function pronDe(storage, env, p) {
       const r = await fetch((env.LIVE_BASE || 'https://api.themeparks.wiki/v1') + '/entity/' + PARQUES[p] + '/live');
       if (r.ok) {
         const n = sacarPronostico((await r.json()).liveData);
-        if (n) { cur = { d: n.d, e: n.e, t: now }; await storage.put(key, cur); }
+        if (n) {
+          // De noche la fuente retira el pronóstico de lo que va cerrando: del mismo día se conserva lo ya guardado.
+          if (cur && cur.d === n.d) { const hay = new Set(n.e.map((x) => x.n)); cur.e.forEach((x) => { if (!hay.has(x.n)) n.e.push(x); }); }
+          cur = { d: n.d, e: n.e, t: now }; await storage.put(key, cur);
+        }
         else if (cur) { cur.t = now - 20 * 60e3; await storage.put(key, cur); } // sin pronóstico (parque cerrado): se queda el guardado
       }
     } catch { /* se devuelve lo guardado */ }

@@ -19,6 +19,10 @@ function fcTake(pid,json){
   });
   if(!Object.keys(out).length)return false;
   if(FC[pid]&&FC[pid].d>d)return false;
+  /* De noche la fuente va sacando el pronóstico de lo que cierra: del mismo día se conserva lo que ya teníamos */
+  var ch=!FC[pid]||FC[pid].d!==d;
+  if(!ch){Object.keys(out).forEach(function(k){if(JSON.stringify(out[k])!==JSON.stringify(FC[pid].r[k]))ch=true});Object.keys(FC[pid].r).forEach(function(k){if(!out[k])out[k]=FC[pid].r[k]})}
+  if(!ch)return false;
   FC[pid]={d:d,r:out};
   try{localStorage.setItem('pj_fc_v1',JSON.stringify(FC))}catch(e){}
   return true;
@@ -130,4 +134,18 @@ function planBar(day,pid){
   var s=schOf(day,pid),f=FC[pid],n=f?Object.keys(f.r).length:0;
   return '<div class="pnote" style="background:var(--soft);color:var(--pri2)"><b>🗓 Planificando el '+esc(fmtDate(day.date))+'</b>'+(s?' · '+esc(PK[pid].name)+' abre '+s[0]+' y cierra '+s[1]:'')+'.<br>'+
     (n?'En vez de las esperas de ahora te muestro la <b>fila estimada por hora</b> desde que abre: verde poca, amarillo media, rojo mucha. La trae'+(n===1?'':'n')+' '+n+' atracci'+(n===1?'ón':'ones')+'.':'Todavía no hay pronóstico de filas por hora para este parque. Probá en un rato.')+'</div>';
+}
+/* Respaldo puntual: pronóstico de Hollywood Studios del 16/12/2026 tomado a la mañana, para poder planificar el 17/12
+   aunque esa noche la fuente ya lo había retirado. Deja de usarse solo cuando llega uno más nuevo. Se puede borrar después. */
+function fcSeed(){
+  if(todayOrl()>'2026-12-17'||(FC.hs&&FC.hs.d>'2026-12-16'))return;
+  var H=[9,10,11,12,13,14,15,16,17,18,19,20],D={
+    'Star Wars: Rise of the Resistance':[60,65,65,70,65,65,55,50,45,40,35,25],
+    'Toy Story Mania!':[45,45,50,45,50,45,45,50,50,45,40,25],
+    'Millennium Falcon: Smugglers Run':[20,40,45,50,45,45,35,20,20,20,20,15],
+    'Star Tours – The Adventures Continue':[15,25,25,25,25,20,15,15,15,15,10,5],
+    "Mickey & Minnie's Runaway Railway":[50,55,55,55,55,55,50,50,50,45,35,25],
+    'The Twilight Zone™ Tower of Terror':[25,35,40,50,40,45,30,40,40,40,40,40],
+    'Alien Swirling Saucers':[30,40,45,40,40,40,30,35,40,25,15,10]};
+  try{fcTake('hs',{d:'2026-12-16',e:Object.keys(D).map(function(n){return {n:n,f:D[n].map(function(w,i){return [H[i],w]})}})})}catch(e){}
 }

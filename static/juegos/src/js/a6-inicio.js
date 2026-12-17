@@ -25,7 +25,7 @@ if(!hasItems(S)){idbGet(function(v){
   var o=null;try{o=fixState(JSON.parse(v))}catch(e){}
   if(o&&hasItems(o)&&!hasItems(S)){S=o;save();renderAll();toast('Recuperamos tu plan guardado ✔')}
 })}
-loadAllLive();
+fcSeed();loadAllLive();
 loadLocs();
 setInterval(function(){if(!document.hidden)liveIfStale(110000)},120000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)liveIfStale()});
