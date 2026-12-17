@@ -114,7 +114,7 @@ function renderPlan(day){
   if(!L.length&&!hasX){
     var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
     return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(dps(day).map(function(k){return PK[k].name}).join(' y '))+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane con el botón 📷. Acá vas a ver tu plan y qué conviene hacer en cada momento.</p><div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+
-    (function(){var dx=doneExtra(day);return dx.n?'<h3>✅ Ya hechas ('+dx.n+')</h3><div>'+dx.h+'</div>':''})()+
+    (function(){var dx=doneExtra(day),sv=showsCount(day,true),tot=dx.n+sv;return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dx.h+'</div>'+showsPlan(day,true):''})()+
     (Object.keys(day.done||{}).length?'<div class="card sum">'+prog+'</div>':'')+
     (standalone?'':'<p class="fine" style="margin:0 4px"><b>Tenerla como app:</b> '+(isIos()?'tocá el botón Compartir del navegador y elegí «Agregar a inicio».':'en Chrome tocá el menú ⋮ y elegí «Instalar app» o «Agregar a la pantalla principal».')+'</p>');
   }
@@ -122,7 +122,7 @@ function renderPlan(day){
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});
   return top+'<div class="ch" style="margin:2px 2px 6px"><h2 class="h2">Tu plan</h2><button class="lnk" data-act="sala" style="margin:0">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div><p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
   (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
-  showsPlan(day)+
+  showsPlan(day,false)+
   '<div>'+(function(){
     var ord=dps(day);if(ord.length<2)return pend.map(planCard).join('');
     var timed=pend.filter(function(x){return x.it.time}),un=pend.filter(function(x){return !x.it.time}).sort(function(a,b){return ord.indexOf(a.r.park)-ord.indexOf(b.r.park)}),out='',last=null,sec='';
@@ -131,7 +131,7 @@ function renderPlan(day){
     return out;
   })()+'</div>'+
   (!pend.length&&L.length?'<div class="empty" style="padding:14px">🎉 ¡Hiciste todo lo del plan!</div>':'')+
-  (function(){var dx=doneExtra(day),tot=dne.length+dx.n;return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dne.map(planCard).join('')+dx.h+'</div>':''})()+
+  (function(){var dx=doneExtra(day),tot=dne.length+dx.n+showsCount(day,true);return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dne.map(planCard).join('')+dx.h+'</div>'+showsPlan(day,true):''})()+
   '<div class="card sum" style="margin-top:14px">'+prog+'<div class="stats"><div><b>'+e.n+'</b><span>por hacer</span></div><div><b>⚡ '+e.ll+'</b><span>con Lightning Lane</span></div><div><b>'+(e.have?'~'+fmtMin(e.mins):'—')+'</b><span>de filas</span></div></div>'+
   '<p class="fine" style="margin-bottom:0">'+(e.have?'Filas estimadas con las esperas de ahora (con Lightning Lane contamos ~5 min). '+(e.unk?'Sin dato en '+e.unk+'. ':''):'Cuando carguen las esperas en vivo vas a ver el tiempo estimado de filas.')+'</p></div>'+
   '<details class="more"><summary>Ponerle nombre al plan</summary><input type="text" id="ptitle" maxlength="60" placeholder="Ej: Familia Pérez" value="'+esc(day.title||'')+'" aria-label="Nombre del plan"><p class="fine">Aparece arriba del mensaje cuando lo compartís.</p></details>';

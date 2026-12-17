@@ -210,6 +210,10 @@ await prueba('shows del día: horario, dónde es y se suma al plan', async () =>
   a.click(a.$('[data-act=xdone]'));
   assert.equal(a.plan().days[0].xs[Object.keys(a.plan().days[0].xs)[0]].d, 1); assert.match(T(a.$('.sgr.vis')), /Visto/);
   assert.ok(a.$('.sgr.vis .pdone.on'));
+  const h3 = a.$$('h3').find((e) => /Ya hechas/.test(T(e)));
+  assert.match(T(h3), /\(1\)/, 'el show visto cuenta entre las hechas');
+  assert.ok(h3.compareDocumentPosition(a.$('.sgr.vis')) & 4, 'el show visto queda debajo de «Ya hechas»');
+  assert.ok(!a.$$('.card h2').some((e) => T(e) === '🎆 Shows y desfiles'), 'ya no queda arriba como pendiente');
   a.click(a.$('#syb')); a.click(a.$('[data-act=resumen]')); await wait(40);
   assert.match(a.w.__clip.at(-1), /Shows que vimos: Happily Ever After/);
   assert.deepEqual(a.errs, []);

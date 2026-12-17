@@ -233,10 +233,12 @@ function showsHtml(day){
   }
   return h+'</section>';
 }
-function showsPlan(day){
-  var xs=day.xs||{},ks=Object.keys(xs).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
+/* vistos=false: los que faltan ver (arriba del plan); vistos=true: los ya vistos (van con las hechas) */
+function showsCount(day,vistos){var xs=day.xs||{};return Object.keys(xs).filter(function(k){return !!xs[k].d===!!vistos}).length}
+function showsPlan(day,vistos){
+  var xs=day.xs||{},ks=Object.keys(xs).filter(function(k){return !!xs[k].d===!!vistos}).sort(function(a,b){return xs[a].t<xs[b].t?-1:1});
   if(!ks.length)return '';
-  return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">🎆 Shows y desfiles</h2>'+ks.map(function(k){
+  return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">🎆 Shows y desfiles'+(vistos?' vistos':'')+'</h2>'+ks.map(function(k){
     return '<div class="sgr'+(xs[k].d?' vis':'')+'"><div class="t"><b>'+esc(xs[k].n)+'</b>'+(xs[k].d?'<span class="b bd">✅ Visto</span>':'')+'<span class="sub">'+xs[k].t+(xs[k].e?'–'+xs[k].e+' · dura ~'+(toMin(xs[k].e)-toMin(xs[k].t))+' min':'')+' · hora de Orlando</span>'+(function(){var kk=k.split('@')[0],w='';dps(day).some(function(pk){w=showWhere(pk,kk);return !!w});return w})()+'</div><button class="mini" data-act="xrm" data-k="'+esc(k)+'" aria-label="Quitar '+esc(xs[k].n)+'">✕</button><button class="pdone sm'+(xs[k].d?' on':'')+'" data-act="xdone" data-k="'+esc(k)+'" aria-pressed="'+(!!xs[k].d)+'" aria-label="'+(xs[k].d?'Desmarcar ':'Marcar como visto: ')+esc(xs[k].n)+'">✓</button></div>';
   }).join('')+'</div>';
 }
