@@ -7,7 +7,10 @@ if(/^#p=/.test(location.hash)){
     document.getElementById('imodal').hidden=false;
   }
 }
-var AUTOJ=false,QS=(location.search.match(/[?&]s=([A-Za-z0-9]{6})(?:&|$)/)||[])[1];
+var AUTOJ=false,QS=(location.search.match(/[?&]s=([A-Za-z0-9]{6})(?:&|$)/)||[])[1]||(!SY?syCookieCode():'');
+if(SY)syCookie();
+/* Si saliste de ese plan a propósito (o ya te preguntamos), el código del ícono no vuelve a insistir */
+try{if(QS&&!/^#s=/.test(location.hash)&&localStorage.getItem('pj_sno_v1')===QS.toUpperCase())QS=''}catch(e){}
 if(/^#s=/.test(location.hash)||QS){
   var viaQ=!/^#s=/.test(location.hash),jc0=(viaQ?QS:location.hash.slice(3)).toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!viaQ){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
@@ -15,7 +18,7 @@ if(/^#s=/.test(location.hash)||QS){
     if(SY&&SY.code===jc0){if(!viaQ)setTimeout(function(){toast('Ya estás en este plan compartido ✔')},400)}
     /* Abierta desde el ícono con el código y sin nada cargado: se une sola */
     else if(viaQ&&!SY&&!hasItems(S)){AUTOJ=true;setTimeout(function(){syJoin(jc0)},50)}
-    else{SYS.pendJoin=jc0;capShow('<h2>👥 Te invitaron a un plan compartido</h2><p>Código <b>'+jc0+'</b>. Si te unís, este celu va a ver y editar el mismo plan en vivo.</p><p class="fine">No se pierde nada: lo que ya tenías acá se suma al plan compartido.'+(SY?' Vas a salir del plan compartido en el que estás ahora ('+SY.code+').':'')+'</p><div class="acts"><button class="btn" data-act="syjoinok">Unirme</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>')}
+    else{if(viaQ){try{localStorage.setItem('pj_sno_v1',jc0)}catch(e){}}SYS.pendJoin=jc0;capShow('<h2>👥 Te invitaron a un plan compartido</h2><p>Código <b>'+jc0+'</b>. Si te unís, este celu va a ver y editar el mismo plan en vivo.</p><p class="fine">No se pierde nada: lo que ya tenías acá se suma al plan compartido.'+(SY?' Vas a salir del plan compartido en el que estás ahora ('+SY.code+').':'')+'</p><div class="acts"><button class="btn" data-act="syjoinok">Unirme</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>')}
   }
 }
 try{if(localStorage.getItem('pj_geo_v1')==='1'&&navigator.geolocation){GEO=true;geoStart()}}catch(e){}

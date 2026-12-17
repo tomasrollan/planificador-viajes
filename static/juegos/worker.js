@@ -18,7 +18,9 @@ export default {
     if (url.pathname === '/api/manifest') {
       // Manifest con el código del plan compartido: en iPhone la app del ícono guarda aparte del navegador,
       // así que el ícono tiene que abrir ya con el código para unirse solo.
-      const s = (url.searchParams.get('s') || '').toUpperCase();
+      // El código llega por la dirección o, en iPhone, por la cookie que deja la app al unirse (el manifest se pide con cookies).
+      const ck = /iPhone|iPad|iPod/.test(req.headers.get('user-agent') || '') ? ((req.headers.get('cookie') || '').match(/(?:^|;\s*)pj_s=([A-Za-z0-9]{6})(?:;|$)/) || [])[1] : '';
+      const s = (url.searchParams.get('s') || ck || '').toUpperCase();
       const r = await env.ASSETS.fetch(new Request(new URL('/manifest.webmanifest', url)));
       let m; try { m = await r.json(); } catch { return new Response('{}', { status: 502 }); }
       if (/^[A-HJ-NP-Z2-9]{6}$/.test(s)) m.start_url = '/?s=' + s;

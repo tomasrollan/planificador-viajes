@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Juegos">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/api/manifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1318,7 +1318,10 @@ var SK='pj_sala_v1',SY=null,SYRE=/^[A-HJ-NP-Z2-9]{6}$/;
 try{SY=JSON.parse(localStorage.getItem(SK))}catch(e){SY=null}
 if(!(SY&&SYRE.test(SY.code||'')&&Array.isArray(SY.base)))SY=null;
 var SYS={busy:false,again:false,err:0,last:0,tm:null,dirty:false,applying:false,pendJoin:''};
-function syStore(){try{if(SY)localStorage.setItem(SK,JSON.stringify(SY));else localStorage.removeItem(SK)}catch(e){}}
+function syStore(){try{if(SY)localStorage.setItem(SK,JSON.stringify(SY));else localStorage.removeItem(SK)}catch(e){}syCookie()}
+/* Cookie con el código: en iPhone, al agregar la app a inicio se copian las cookies de Safari (no lo demás guardado) */
+function syCookie(){try{document.cookie='pj_s='+(SY?SY.code:'')+';path=/;max-age='+(SY?31536000:0)+';samesite=lax'+(location.protocol==='https:'?';secure':'')}catch(e){}}
+function syCookieCode(){try{return (document.cookie.match(/(?:^|;\s*)pj_s=([A-Z0-9]{6})(?:;|$)/)||[])[1]||''}catch(e){return ''}}
 function cl(o){return JSON.parse(JSON.stringify(o))}
 function canon(o){
   if(Array.isArray(o))return '['+o.map(canon).join(',')+']';
@@ -1483,7 +1486,7 @@ function syJoin(code){
     syncNow();
   }).catch(function(){toast('No pude conectarme. Revisá la conexión y probá de nuevo.')});
 }
-function syLeave(){SYS.others=[];SY=null;syStore();clearTimeout(SYS.tm);renderSy();mHide();toast('Saliste del plan compartido. Tu copia queda en este celu.')}
+function syLeave(){try{localStorage.setItem('pj_sno_v1',SY.code)}catch(e){}SYS.others=[];SY=null;syStore();clearTimeout(SYS.tm);renderSy();mHide();toast('Saliste del plan compartido. Tu copia queda en este celu.')}
 document.addEventListener('focusout',function(){setTimeout(function(){if(SYS.dirty){var a=document.activeElement;if(!(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))){SYS.dirty=false;renderAll()}}},50)});
 setInterval(function(){if(SY&&!document.hidden)syncNow()},10000);
 document.addEventListener('visibilitychange',function(){if(SY&&!document.hidden)syncNow()});
@@ -1496,8 +1499,6 @@ function syInstall(){
     if(!isIos()||isStandalone())return;
     var want=location.pathname+(SY?'?s='+SY.code:'');
     if(location.pathname+location.search!==want&&!location.hash)history.replaceState(null,'',want);
-    var l=document.querySelector('link[rel=manifest]'),h=SY?'/api/manifest?s='+SY.code:'manifest.webmanifest';
-    if(l&&l.getAttribute('href')!==h)l.setAttribute('href',h);
   }catch(e){}
 }
 /* ---- Notificaciones al celu (Web Push) ---- */
@@ -2349,7 +2350,10 @@ if(/^#p=/.test(location.hash)){
     document.getElementById('imodal').hidden=false;
   }
 }
-var AUTOJ=false,QS=(location.search.match(/[?&]s=([A-Za-z0-9]{6})(?:&|$)/)||[])[1];
+var AUTOJ=false,QS=(location.search.match(/[?&]s=([A-Za-z0-9]{6})(?:&|$)/)||[])[1]||(!SY?syCookieCode():'');
+if(SY)syCookie();
+/* Si saliste de ese plan a propósito (o ya te preguntamos), el código del ícono no vuelve a insistir */
+try{if(QS&&!/^#s=/.test(location.hash)&&localStorage.getItem('pj_sno_v1')===QS.toUpperCase())QS=''}catch(e){}
 if(/^#s=/.test(location.hash)||QS){
   var viaQ=!/^#s=/.test(location.hash),jc0=(viaQ?QS:location.hash.slice(3)).toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!viaQ){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
@@ -2357,7 +2361,7 @@ if(/^#s=/.test(location.hash)||QS){
     if(SY&&SY.code===jc0){if(!viaQ)setTimeout(function(){toast('Ya estás en este plan compartido ✔')},400)}
     /* Abierta desde el ícono con el código y sin nada cargado: se une sola */
     else if(viaQ&&!SY&&!hasItems(S)){AUTOJ=true;setTimeout(function(){syJoin(jc0)},50)}
-    else{SYS.pendJoin=jc0;capShow('<h2>👥 Te invitaron a un plan compartido</h2><p>Código <b>'+jc0+'</b>. Si te unís, este celu va a ver y editar el mismo plan en vivo.</p><p class="fine">No se pierde nada: lo que ya tenías acá se suma al plan compartido.'+(SY?' Vas a salir del plan compartido en el que estás ahora ('+SY.code+').':'')+'</p><div class="acts"><button class="btn" data-act="syjoinok">Unirme</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>')}
+    else{if(viaQ){try{localStorage.setItem('pj_sno_v1',jc0)}catch(e){}}SYS.pendJoin=jc0;capShow('<h2>👥 Te invitaron a un plan compartido</h2><p>Código <b>'+jc0+'</b>. Si te unís, este celu va a ver y editar el mismo plan en vivo.</p><p class="fine">No se pierde nada: lo que ya tenías acá se suma al plan compartido.'+(SY?' Vas a salir del plan compartido en el que estás ahora ('+SY.code+').':'')+'</p><div class="acts"><button class="btn" data-act="syjoinok">Unirme</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>')}
   }
 }
 try{if(localStorage.getItem('pj_geo_v1')==='1'&&navigator.geolocation){GEO=true;geoStart()}}catch(e){}

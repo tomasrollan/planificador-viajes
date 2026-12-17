@@ -54,10 +54,11 @@ const MAN = new Date(Date.parse(HOY + 'T12:00:00Z') + 864e5).toISOString().slice
 const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
   .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } }, ...(PRON[name] ? { forecast: PRON[name].map((v, k) => ({ time: HOY + 'T' + String(8 + k).padStart(2, '0') + ':00:00-05:00', waitTime: v, percentage: v })) } : {}) }))
   .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00', endTime: HOY + 'T' + tt(N + 60) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
-function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null } = {}) {
+function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null, cookie = '' } = {}) {
   return new Promise((res) => {
     const errs = [];
     const dom = new JSDOM(HTML, { virtualConsole: new VirtualConsole(), runScripts: 'dangerously', url: 'https://app.test/' + hash, pretendToBeVisual: true, beforeParse(w) {
+      if (cookie) w.document.cookie = cookie;
       w.fetch = (u, o = {}) => {
         u = String(u);
         if (u.startsWith('/api/leer') && leer) return Promise.resolve({ status: 200, json: () => Promise.resolve(leer) });
@@ -150,6 +151,8 @@ await prueba('manifest con el código del plan compartido (ícono de iPhone)', a
   const m = await (await pedir(env, '/api/manifest?s=9t4a6g')).json();
   assert.equal(m.start_url, '/?s=9T4A6G'); assert.equal(m.icons[0].src, '/icon-192.png'); assert.equal(m.display, 'standalone');
   assert.equal((await (await pedir(env, '/api/manifest?s=<x>')).json()).start_url, '/');
+  const ck = (ua) => worker.fetch(new Request('https://app.test/api/manifest', { headers: { cookie: 'a=1; pj_s=9T4A6G', 'user-agent': ua } }), env).then((r) => r.json());
+  assert.equal((await ck('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0)')).start_url, '/?s=9T4A6G'); assert.equal((await ck('Mozilla/5.0 (Linux; Android 16)')).start_url, '/');
 });
 await prueba('lo que no es /api va a los archivos de la app', async () => assert.equal(await (await pedir(entorno(), '/')).text(), 'asset'));
 
@@ -297,6 +300,11 @@ await prueba('ícono de inicio con el código: una app vacía se une sola al pla
   assert.equal(JSON.parse(b.w.localStorage.getItem('pj_sala_v1')).code, code);
   assert.ok(b.plan().days.some((d) => d.items['mk__space-mountain']), 've lo mismo que el otro celu');
   assert.ok(!b.$('[data-act=syjoinok]'), 'sin cartel de invitación'); assert.deepEqual(b.errs, []);
+  assert.match(a.d.cookie, new RegExp('pj_s=' + code), 'el código queda en una cookie');
+  const c = await abrir({}, { env, cookie: 'pj_s=' + code }); await wait(900);
+  assert.equal(JSON.parse(c.w.localStorage.getItem('pj_sala_v1')).code, code, 'con solo la cookie también se une');
+  c.click(c.$('#syb')); const salir = c.$('[data-act=syleave]') || c.$('[data-act=syleave2]');
+  if (salir) { c.click(salir); assert.equal(c.w.localStorage.getItem('pj_sno_v1'), code); }
 });
 await prueba('plan en vivo entre dos celus: se fusionan cambios hechos a la vez', async () => {
   const env = entorno();

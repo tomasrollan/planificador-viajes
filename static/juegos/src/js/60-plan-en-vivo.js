@@ -3,7 +3,10 @@ var SK='pj_sala_v1',SY=null,SYRE=/^[A-HJ-NP-Z2-9]{6}$/;
 try{SY=JSON.parse(localStorage.getItem(SK))}catch(e){SY=null}
 if(!(SY&&SYRE.test(SY.code||'')&&Array.isArray(SY.base)))SY=null;
 var SYS={busy:false,again:false,err:0,last:0,tm:null,dirty:false,applying:false,pendJoin:''};
-function syStore(){try{if(SY)localStorage.setItem(SK,JSON.stringify(SY));else localStorage.removeItem(SK)}catch(e){}}
+function syStore(){try{if(SY)localStorage.setItem(SK,JSON.stringify(SY));else localStorage.removeItem(SK)}catch(e){}syCookie()}
+/* Cookie con el código: en iPhone, al agregar la app a inicio se copian las cookies de Safari (no lo demás guardado) */
+function syCookie(){try{document.cookie='pj_s='+(SY?SY.code:'')+';path=/;max-age='+(SY?31536000:0)+';samesite=lax'+(location.protocol==='https:'?';secure':'')}catch(e){}}
+function syCookieCode(){try{return (document.cookie.match(/(?:^|;\s*)pj_s=([A-Z0-9]{6})(?:;|$)/)||[])[1]||''}catch(e){return ''}}
 function cl(o){return JSON.parse(JSON.stringify(o))}
 function canon(o){
   if(Array.isArray(o))return '['+o.map(canon).join(',')+']';
@@ -168,7 +171,7 @@ function syJoin(code){
     syncNow();
   }).catch(function(){toast('No pude conectarme. Revisá la conexión y probá de nuevo.')});
 }
-function syLeave(){SYS.others=[];SY=null;syStore();clearTimeout(SYS.tm);renderSy();mHide();toast('Saliste del plan compartido. Tu copia queda en este celu.')}
+function syLeave(){try{localStorage.setItem('pj_sno_v1',SY.code)}catch(e){}SYS.others=[];SY=null;syStore();clearTimeout(SYS.tm);renderSy();mHide();toast('Saliste del plan compartido. Tu copia queda en este celu.')}
 document.addEventListener('focusout',function(){setTimeout(function(){if(SYS.dirty){var a=document.activeElement;if(!(a&&(a.tagName==='SELECT'||a.tagName==='INPUT'))){SYS.dirty=false;renderAll()}}},50)});
 setInterval(function(){if(SY&&!document.hidden)syncNow()},10000);
 document.addEventListener('visibilitychange',function(){if(SY&&!document.hidden)syncNow()});
@@ -181,7 +184,5 @@ function syInstall(){
     if(!isIos()||isStandalone())return;
     var want=location.pathname+(SY?'?s='+SY.code:'');
     if(location.pathname+location.search!==want&&!location.hash)history.replaceState(null,'',want);
-    var l=document.querySelector('link[rel=manifest]'),h=SY?'/api/manifest?s='+SY.code:'manifest.webmanifest';
-    if(l&&l.getAttribute('href')!==h)l.setAttribute('href',h);
   }catch(e){}
 }
