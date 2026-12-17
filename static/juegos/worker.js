@@ -7,16 +7,20 @@ import { leerApi, parseReservas } from './worker/capturas.js';
 import { Sala, salaApi } from './worker/sala.js';
 import { Avisos, pushApi } from './worker/avisos.js';
 import { rutaApi } from './worker/ruta.js';
+import { pronApi, pronTodos } from './worker/pronostico.js';
 
 export { Sala, Avisos, parseReservas };
+export { sacarPronostico } from './worker/pronostico.js';
 
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/pron') return pronApi(req, env, url);
     if (url.pathname === '/api/ruta') return rutaApi(req, env, url, ctx);
     if (url.pathname.startsWith('/api/push/')) return pushApi(req, env, url);
     if (url.pathname === '/api/sala' || url.pathname.startsWith('/api/sala/')) return salaApi(req, env, url);
     if (url.pathname === '/api/leer') return leerApi(req, env, url);
     return env.ASSETS.fetch(req);
   },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(pronTodos(env)); },
 };

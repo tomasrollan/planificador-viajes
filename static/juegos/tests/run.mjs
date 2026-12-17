@@ -6,7 +6,8 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { armar } from '../build.mjs';
-import worker, { Sala, parseReservas } from '../worker.js';
+import worker, { Sala, parseReservas, sacarPronostico } from '../worker.js';
+import { pronDe } from '../worker/pronostico.js';
 
 const require = createRequire(import.meta.url);
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -66,6 +67,7 @@ function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null } = 
           { name: 'Mad Tea Party', entityType: 'ATTRACTION', location: { latitude: 28.4195, longitude: -81.58 } },
           { name: 'Space Mountain', entityType: 'ATTRACTION', location: { latitude: 28.4188, longitude: -81.5782 } },
           { name: 'Happily Ever After', entityType: 'SHOW', location: { latitude: 28.41955, longitude: -81.5801 } }] }) });
+        if (u.includes('/schedule') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ schedule: [{ date: MAN, type: 'OPERATING', openingTime: MAN + 'T08:00:00-05:00', closingTime: MAN + 'T22:00:00-05:00' }, { date: MAN, type: 'TICKETED_EVENT', openingTime: MAN + 'T07:30:00-05:00', closingTime: MAN + 'T08:00:00-05:00' }] }) });
         if (u.includes('themeparks')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ liveData: [], children: [] }) });
         return Promise.reject(new Error('sin red'));
       };
@@ -120,6 +122,21 @@ await prueba('plan en vivo: crear, leer, guardar con versión, conflicto y prese
 await prueba('rutas: solo acepta puntos dentro de la zona de Disney', async () => {
   assert.equal((await pedir(entorno(), '/api/ruta?o=-34.45,-58.91&d=28.4195,-81.58')).status, 400);
   assert.equal((await pedir(entorno(), '/api/ruta?o=x&d=y')).status, 400);
+});
+await prueba('pronóstico por hora: se guarda el último y se devuelve cuando la fuente ya no lo trae', async () => {
+  const ld = [{ name: 'Toy Story Mania!', entityType: 'ATTRACTION', forecast: [9, 10, 11].map((h, i) => ({ time: '2026-12-16T' + String(h).padStart(2, '0') + ':00:00-05:00', waitTime: 30 + i * 10 })) }, { name: 'Slinky Dog Dash', entityType: 'ATTRACTION' }, { name: 'Fantasmic!', entityType: 'SHOW', forecast: [] }];
+  assert.deepEqual(sacarPronostico(ld), { d: '2026-12-16', e: [{ n: 'Toy Story Mania!', f: [[9, 30], [10, 40], [11, 50]] }] });
+  assert.equal(sacarPronostico([{ name: 'X', entityType: 'ATTRACTION' }]), null);
+  const st = almacen(), real = globalThis.fetch; let trae = true, pedidos = 0;
+  globalThis.fetch = async () => { pedidos++; return new Response(JSON.stringify({ liveData: trae ? ld : [ld[1]] })); };
+  try {
+    assert.equal((await pronDe(st, {}, 'hs')).e.length, 1); await pronDe(st, {}, 'hs'); assert.equal(pedidos, 1, 'no vuelve a pedir antes de media hora');
+    const g = await st.get('fc:hs'); g.t = 0; await st.put('fc:hs', g); trae = false;
+    const r = await pronDe(st, {}, 'hs'); assert.equal(pedidos, 2); assert.equal(r.d, '2026-12-16'); assert.equal(r.e[0].n, 'Toy Story Mania!');
+    assert.equal((await pronDe(st, {}, 'xx')).ok, false);
+  } finally { globalThis.fetch = real; }
+  assert.equal((await pedir(entorno(), '/api/pron?p=zz')).status, 503);
+  assert.equal((await pedir(entorno({ AVISOS: {} }), '/api/pron?p=zz')).status, 400);
 });
 await prueba('lo que no es /api va a los archivos de la app', async () => assert.equal(await (await pedir(entorno(), '/')).text(), 'asset'));
 
@@ -201,6 +218,7 @@ await prueba('filtros, orden e intensidad', async () => {
   a.click(a.$('[data-act=filtclr]')); assert.ok(nombres().includes('The Hall of Presidents') && nombres().includes('Space Mountain'));
 });
 await prueba('shows del día: horario, dónde es y se suma al plan', async () => {
+  if (N + 80 >= 1440) { console.log('      (omitida: a esta hora el show de prueba cruza la medianoche)'); return; }
   const a = await abrir(dia({}));
   a.click(a.$('[data-v=rides]')); a.click(a.$('[data-act=shows]'));
   const s = a.$$('.shw').map(T);
@@ -230,10 +248,13 @@ await prueba('pronóstico por hora: sirve de referencia para mañana y acomoda l
   assert.ok(!a.$('[data-act=fcauto]'));
   assert.match(T(a.$('#body')), /~10 min de fila a esa hora/); assert.match(T(a.$('#body')), /~35 min/); assert.match(T(a.$('#body')), /pronóstico por hora/);
   a.click(a.$('[data-v=rides]'));
+  assert.match(T(a.$('.pnote')), /Planificando el .*abre 08:00 y cierra 22:00.*La traen 2 atracciones/);
   const fila = a.$$('.ride').find((e) => /Mad Tea Party/.test(T(e)));
+  assert.equal(fila.querySelectorAll('.fcm i').length, 5); assert.doesNotMatch(T(fila), /Fila 5 min/, 'no muestra la espera de ahora en otro día');
   assert.match(T(fila), /Menos fila 8 h · ~10 min/);
   a.click(fila.querySelector('[data-act=open]'));
-  const fc = a.$('.fc'); assert.equal(fc.querySelectorAll('.fcc').length, 5); assert.match(T(fc), /Más fila: 12 h · ~40 min/); assert.match(T(fc), /Referencia: el pronóstico del/);
+  const fc = a.$('.fc'); assert.equal(fc.querySelectorAll('.fcc').length, 5);
+  assert.match(T(a.$('select[data-act=time]')), /09:00 · ~15 min/); assert.match(T(fc), /Más fila: 12 h · ~40 min/); assert.match(T(fc), /Referencia: el pronóstico del/);
   assert.ok(!a.$$('.ride').some((e) => /Space Mountain/.test(T(e)) && /Menos fila/.test(T(e))), 'sin pronóstico no se inventa');
   assert.ok(JSON.parse(a.w.localStorage.getItem('pj_fc_v1')).mk.r['mk__haunted-mansion']);
   assert.deepEqual(a.errs, []);

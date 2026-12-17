@@ -5,6 +5,8 @@ var FC=(function(){try{return JSON.parse(localStorage.getItem('pj_fc_v1'))||{}}c
 function fcTake(pid,json){
   var byKey={};
   (json.liveData||[]).forEach(function(e){if(e.entityType==='ATTRACTION'&&e.forecast&&e.forecast.length)byKey[mkey(e.name)]=e.forecast});
+  /* Del servidor llega resumido: {d:fecha, e:[{n:nombre, f:[[hora,min],...]}]} */
+  (json.e||[]).forEach(function(e){byKey[mkey(e.n)]=(e.f||[]).map(function(x){return {time:json.d+'T'+(x[0]<10?'0':'')+x[0],waitTime:x[1]}})});
   var out={},d='';
   Object.keys(RIDES).forEach(function(id){
     var r=RIDES[id];if(r.park!==pid)return;
@@ -15,9 +17,40 @@ function fcTake(pid,json){
     f.forEach(function(x){var m=String(x.time||'').match(/^(\d{4}-\d\d-\d\d)T(\d\d)/);if(m&&typeof x.waitTime==='number'){d=d||m[1];p.push([+m[2],x.waitTime])}});
     if(p.length>=3)out[id]=p;
   });
-  if(!Object.keys(out).length)return;
+  if(!Object.keys(out).length)return false;
+  if(FC[pid]&&FC[pid].d>d)return false;
   FC[pid]={d:d,r:out};
   try{localStorage.setItem('pj_fc_v1',JSON.stringify(FC))}catch(e){}
+  return true;
+}
+/* Si la fuente no trajo el pronóstico de hoy (parque cerrado, de noche), se pide el último que guardó el servidor */
+var FCASK={};
+function fcServer(pid){
+  if(FC[pid]&&FC[pid].d===todayOrl())return;
+  if(FCASK[pid]&&Date.now()-FCASK[pid]<600000)return;FCASK[pid]=Date.now();
+  try{fetch('/api/pron?p='+pid).then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&fcTake(pid,j))renderBody()}).catch(function(){})}catch(e){}
+}
+/* Horario del parque por fecha (apertura y cierre), para planificar desde que abre */
+var SCH=(function(){try{return JSON.parse(localStorage.getItem('pj_sch_v1'))||{}}catch(e){return {}}})();
+function schLoad(pid){
+  if(SCH[pid]&&Date.now()-SCH[pid].t<12*3600e3)return;
+  SCH[pid]={t:Date.now(),d:(SCH[pid]&&SCH[pid].d)||{}};
+  try{fetch('https://api.themeparks.wiki/v1/entity/'+API[pid]+'/schedule').then(function(r){return r.json()}).then(function(j){
+    var d={},hoy=todayOrl();
+    (j.schedule||[]).forEach(function(x){if(x.type==='OPERATING'&&x.date>=hoy&&hhmm(x.openingTime)&&hhmm(x.closingTime))d[x.date]=[hhmm(x.openingTime),hhmm(x.closingTime)]});
+    if(!Object.keys(d).length)return;
+    SCH[pid]={t:Date.now(),d:d};try{localStorage.setItem('pj_sch_v1',JSON.stringify(SCH))}catch(e){}
+    renderBody();
+  }).catch(function(){})}catch(e){}
+}
+function schOf(day,pid){var s=SCH[pid];return (s&&s.d&&s.d[day.date||todayOrl()])||null}
+/* Horas del pronóstico que caen con el parque abierto ese día */
+function fcPts(r,day){
+  var f=fcOf(r);if(!f)return [];
+  var s=schOf(day,r.park);if(!s)return f.p;
+  var o=toMin(s[0]),c=toMin(s[1]);if(o===null||c===null)return f.p;if(c<=o)c=1440;
+  var p=f.p.filter(function(x){return x[0]*60>=o-59&&x[0]*60<c});
+  return p.length?p:f.p;
 }
 function fcOf(r){var f=FC[r.park];return f&&f.r&&f.r[r.id]?{d:f.d,p:f.r[r.id]}:null}
 function fcAt(r,t){
@@ -41,17 +74,17 @@ function fcBusy(day,skip){
 function fcBest(r,day){
   var f=fcOf(r);if(!f)return null;
   var busy=fcBusy(day,r.id),n=isToday(day)?nowMin():null,from=n===null?0:Math.floor(n/60),best=null;
-  f.p.forEach(function(x){if(x[0]<from||busy[x[0]])return;if(!best||x[1]<best.w)best={h:x[0],w:x[1]}});
+  fcPts(r,day).forEach(function(x){if(x[0]<from||busy[x[0]])return;if(!best||x[1]<best.w)best={h:x[0],w:x[1]}});
   return best;
 }
-function fcPeak(r){var f=fcOf(r),pk=null;if(!f)return null;f.p.forEach(function(x){if(!pk||x[1]>pk.w)pk={h:x[0],w:x[1]}});return pk}
+function fcPeak(r,day){var f=fcOf(r),pk=null;if(!f)return null;(day?fcPts(r,day):f.p).forEach(function(x){if(!pk||x[1]>pk.w)pk={h:x[0],w:x[1]}});return pk}
 function fcT(h){return (h<10?'0':'')+h+':00'}
 function fcStrip(r,day){
   var f=fcOf(r);
   if(!f)return FC[r.park]&&!r.o.closed?'<p class="fine" style="margin:8px 0 0">📈 Esta atracción no trae pronóstico de fila por hora.</p>':'';
-  var mx=1,best=fcBest(r,day),pk=fcPeak(r),n=isToday(day)&&fcSame(day,f)?nowMin():null,nh=n===null?-1:Math.floor(n/60);
-  f.p.forEach(function(x){if(x[1]>mx)mx=x[1]});
-  var cols=f.p.map(function(x){
+  var mx=1,best=fcBest(r,day),pk=fcPeak(r,day),pts=fcPts(r,day),n=isToday(day)&&fcSame(day,f)?nowMin():null,nh=n===null?-1:Math.floor(n/60);
+  pts.forEach(function(x){if(x[1]>mx)mx=x[1]});
+  var cols=pts.map(function(x){
     var c=x[1]<=20?'g':(x[1]<=45?'y':'r');
     return '<span class="fcc'+(x[0]===nh?' now':'')+(best&&x[0]===best.h?' best':'')+'"><em>'+x[1]+'</em><i class="'+c+'" style="height:'+Math.max(4,Math.round(x[1]/mx*60))+'px"></i><small>'+x[0]+'</small></span>';
   }).join('');
@@ -72,7 +105,29 @@ function fcCard(day){
   return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">📈 Acomodar por las filas</h2><p class="fine" style="margin:0 0 8px">Tenés '+L.length+' sin hora y sin Lightning Lane con pronóstico de fila. Le pongo a cada una la hora con menos espera que no se pise con lo que ya tenés. Después podés cambiar cualquiera.</p><button class="btn" data-act="fcauto">Ponerles la mejor hora</button></div>';
 }
 function fcAuto(day){
-  var L=fcLoose(day).map(function(x){var b=fcBest(x.r,day),p=fcPeak(x.r);return {x:x,g:(p?p.w:0)-(b?b.w:0)}}).sort(function(a,b){return b.g-a.g}),n=0;
+  var L=fcLoose(day).map(function(x){var b=fcBest(x.r,day),p=fcPeak(x.r,day);return {x:x,g:(p?p.w:0)-(b?b.w:0)}}).sort(function(a,b){return b.g-a.g}),n=0;
   L.forEach(function(o){var b=fcBest(o.x.r,day);if(b){day.items[o.x.r.id].time=fcT(b.h);delete day.items[o.x.r.id].end;n++}});
   return n;
+}
+/* Tirita de colores por hora para el listado, cuando se planifica otro día */
+function fcMini(r,day){
+  if(isToday(day)||r.o.closed)return '';
+  var p=fcPts(r,day);if(!p.length)return '';
+  return '<span class="fcm" aria-hidden="true">'+p.map(function(x){return '<i class="'+(x[1]<=20?'g':(x[1]<=45?'y':'r'))+'"></i>'}).join('')+'</span>';
+}
+/* En otro día no va la espera de ahora (el parque puede estar cerrado): solo si está en refacción */
+function wPill(r,day){
+  if(isToday(day))return waitPill(r);
+  var x=liveOf(r);return x&&x.status==='REFURBISHMENT'?waitPill(r):'';
+}
+function fcOpts(sel,r,day){
+  var h=timeOpts(sel);if(!fcOf(r))return h;
+  return h.replace(/>(\d\d:\d\d)<\/option>/g,function(m,t){var v=fcAt(r,t);return '>'+t+(v!=null?' · ~'+v+' min':'')+'</option>'});
+}
+/* Cartel de modo planificación: día futuro */
+function planBar(day,pid){
+  if(isToday(day))return '';
+  var s=schOf(day,pid),f=FC[pid],n=f?Object.keys(f.r).length:0;
+  return '<div class="pnote" style="background:var(--soft);color:var(--pri2)"><b>🗓 Planificando el '+esc(fmtDate(day.date))+'</b>'+(s?' · '+esc(PK[pid].name)+' abre '+s[0]+' y cierra '+s[1]:'')+'.<br>'+
+    (n?'En vez de las esperas de ahora te muestro la <b>fila estimada por hora</b> desde que abre: verde poca, amarillo media, rojo mucha. La trae'+(n===1?'':'n')+' '+n+' atracci'+(n===1?'ón':'ones')+'.':'Todavía no hay pronóstico de filas por hora para este parque. Probá en un rato.')+'</div>';
 }

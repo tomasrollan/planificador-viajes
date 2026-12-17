@@ -15,6 +15,8 @@
   // Avisos: notificaciones al celu (Web Push). Guarda las suscripciones y sus propias claves VAPID.
   "durable_objects": { "bindings": [{ "name": "SALA", "class_name": "Sala" }, { "name": "AVISOS", "class_name": "Avisos" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }, { "tag": "v2", "new_sqlite_classes": ["Avisos"] }],
+  // Dos veces por día (10:07 y 14:07 de Orlando) guarda el pronóstico de filas por hora de cada parque.
+  "triggers": { "crons": ["7 15,19 * * *"] },
   "ratelimits": [
     { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } },
     { "name": "SALAS_LIMITER", "namespace_id": "1002", "simple": { "limit": 90, "period": 60 } }

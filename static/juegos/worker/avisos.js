@@ -1,4 +1,5 @@
 import { json, foreign } from './comun.js';
+import { pronDe } from './pronostico.js';
 
 // ---- Notificaciones al celu (Web Push) ----
 // El celu se suscribe y manda qué quiere que le avisen: filas que bajan y horarios (Lightning Lane, shows).
@@ -44,6 +45,7 @@ export class Avisos {
   }
   async fetch(req) {
     const st = this.state.storage, path = new URL(req.url).pathname;
+    if (path === '/pron') return json(await pronDe(st, this.env, new URL(req.url).searchParams.get('p')));
     if (path === '/key') return json({ ok: true, key: (await this.vapid()).pub });
     const body = await req.json(), id = await subKey(body.endpoint);
     if (path === '/off') { await st.delete(id); return json({ ok: true }); }

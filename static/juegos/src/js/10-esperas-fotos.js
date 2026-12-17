@@ -100,7 +100,7 @@ function loadLive(pid){
   return fetch('https://api.themeparks.wiki/v1/entity/'+API[pid]+'/live',{signal:ctl.signal}).then(function(r){
     if(!r.ok)throw new Error('http '+r.status);return r.json();
   }).then(function(j){
-    LIVE[pid]={ts:Date.now(),data:parseLive(pid,j),err:false};try{SHOWS[pid]=parseShows(pid,j)}catch(e){}try{fcTake(pid,j)}catch(e){}
+    LIVE[pid]={ts:Date.now(),data:parseLive(pid,j),err:false};try{SHOWS[pid]=parseShows(pid,j)}catch(e){}try{fcTake(pid,j)}catch(e){}try{fcServer(pid);schLoad(pid)}catch(e){}
   }).catch(function(){
     LIVE[pid]={ts:LIVE[pid]&&LIVE[pid].ts||0,data:LIVE[pid]&&LIVE[pid].data||null,err:true};
   }).then(function(){clearTimeout(to)});

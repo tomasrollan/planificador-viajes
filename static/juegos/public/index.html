@@ -217,6 +217,7 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
 .fcc small{font-size:9px;line-height:1.4;color:var(--mut);border-top:1px solid var(--line)}
 .fcc.best em,.fcc.best small{color:var(--ink);font-weight:800}
 .fcc.now small{background:var(--soft);color:var(--pri2);font-weight:800;border-radius:0 0 3px 3px}
+.fcm{display:flex;gap:1px;height:7px;margin-top:5px;max-width:190px;min-width:0}.fcm i{flex:1 1 0;min-width:0;border-radius:2px}.fcm i.g{background:#1a8f4a}.fcm i.y{background:#e0a21a}.fcm i.r{background:#d6453d}
 .useb{border:1.5px solid var(--gold);background:none;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;min-height:44px}
 .lbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:10px;font-size:13px;color:var(--mut)}
 .lbar.err{background:var(--warn);color:var(--warnink);border-color:transparent}
@@ -559,7 +560,7 @@ function loadLive(pid){
   return fetch('https://api.themeparks.wiki/v1/entity/'+API[pid]+'/live',{signal:ctl.signal}).then(function(r){
     if(!r.ok)throw new Error('http '+r.status);return r.json();
   }).then(function(j){
-    LIVE[pid]={ts:Date.now(),data:parseLive(pid,j),err:false};try{SHOWS[pid]=parseShows(pid,j)}catch(e){}try{fcTake(pid,j)}catch(e){}
+    LIVE[pid]={ts:Date.now(),data:parseLive(pid,j),err:false};try{SHOWS[pid]=parseShows(pid,j)}catch(e){}try{fcTake(pid,j)}catch(e){}try{fcServer(pid);schLoad(pid)}catch(e){}
   }).catch(function(){
     LIVE[pid]={ts:LIVE[pid]&&LIVE[pid].ts||0,data:LIVE[pid]&&LIVE[pid].data||null,err:true};
   }).then(function(){clearTimeout(to)});
@@ -1168,6 +1169,8 @@ var FC=(function(){try{return JSON.parse(localStorage.getItem('pj_fc_v1'))||{}}c
 function fcTake(pid,json){
   var byKey={};
   (json.liveData||[]).forEach(function(e){if(e.entityType==='ATTRACTION'&&e.forecast&&e.forecast.length)byKey[mkey(e.name)]=e.forecast});
+  /* Del servidor llega resumido: {d:fecha, e:[{n:nombre, f:[[hora,min],...]}]} */
+  (json.e||[]).forEach(function(e){byKey[mkey(e.n)]=(e.f||[]).map(function(x){return {time:json.d+'T'+(x[0]<10?'0':'')+x[0],waitTime:x[1]}})});
   var out={},d='';
   Object.keys(RIDES).forEach(function(id){
     var r=RIDES[id];if(r.park!==pid)return;
@@ -1178,9 +1181,40 @@ function fcTake(pid,json){
     f.forEach(function(x){var m=String(x.time||'').match(/^(\d{4}-\d\d-\d\d)T(\d\d)/);if(m&&typeof x.waitTime==='number'){d=d||m[1];p.push([+m[2],x.waitTime])}});
     if(p.length>=3)out[id]=p;
   });
-  if(!Object.keys(out).length)return;
+  if(!Object.keys(out).length)return false;
+  if(FC[pid]&&FC[pid].d>d)return false;
   FC[pid]={d:d,r:out};
   try{localStorage.setItem('pj_fc_v1',JSON.stringify(FC))}catch(e){}
+  return true;
+}
+/* Si la fuente no trajo el pronóstico de hoy (parque cerrado, de noche), se pide el último que guardó el servidor */
+var FCASK={};
+function fcServer(pid){
+  if(FC[pid]&&FC[pid].d===todayOrl())return;
+  if(FCASK[pid]&&Date.now()-FCASK[pid]<600000)return;FCASK[pid]=Date.now();
+  try{fetch('/api/pron?p='+pid).then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&fcTake(pid,j))renderBody()}).catch(function(){})}catch(e){}
+}
+/* Horario del parque por fecha (apertura y cierre), para planificar desde que abre */
+var SCH=(function(){try{return JSON.parse(localStorage.getItem('pj_sch_v1'))||{}}catch(e){return {}}})();
+function schLoad(pid){
+  if(SCH[pid]&&Date.now()-SCH[pid].t<12*3600e3)return;
+  SCH[pid]={t:Date.now(),d:(SCH[pid]&&SCH[pid].d)||{}};
+  try{fetch('https://api.themeparks.wiki/v1/entity/'+API[pid]+'/schedule').then(function(r){return r.json()}).then(function(j){
+    var d={},hoy=todayOrl();
+    (j.schedule||[]).forEach(function(x){if(x.type==='OPERATING'&&x.date>=hoy&&hhmm(x.openingTime)&&hhmm(x.closingTime))d[x.date]=[hhmm(x.openingTime),hhmm(x.closingTime)]});
+    if(!Object.keys(d).length)return;
+    SCH[pid]={t:Date.now(),d:d};try{localStorage.setItem('pj_sch_v1',JSON.stringify(SCH))}catch(e){}
+    renderBody();
+  }).catch(function(){})}catch(e){}
+}
+function schOf(day,pid){var s=SCH[pid];return (s&&s.d&&s.d[day.date||todayOrl()])||null}
+/* Horas del pronóstico que caen con el parque abierto ese día */
+function fcPts(r,day){
+  var f=fcOf(r);if(!f)return [];
+  var s=schOf(day,r.park);if(!s)return f.p;
+  var o=toMin(s[0]),c=toMin(s[1]);if(o===null||c===null)return f.p;if(c<=o)c=1440;
+  var p=f.p.filter(function(x){return x[0]*60>=o-59&&x[0]*60<c});
+  return p.length?p:f.p;
 }
 function fcOf(r){var f=FC[r.park];return f&&f.r&&f.r[r.id]?{d:f.d,p:f.r[r.id]}:null}
 function fcAt(r,t){
@@ -1204,17 +1238,17 @@ function fcBusy(day,skip){
 function fcBest(r,day){
   var f=fcOf(r);if(!f)return null;
   var busy=fcBusy(day,r.id),n=isToday(day)?nowMin():null,from=n===null?0:Math.floor(n/60),best=null;
-  f.p.forEach(function(x){if(x[0]<from||busy[x[0]])return;if(!best||x[1]<best.w)best={h:x[0],w:x[1]}});
+  fcPts(r,day).forEach(function(x){if(x[0]<from||busy[x[0]])return;if(!best||x[1]<best.w)best={h:x[0],w:x[1]}});
   return best;
 }
-function fcPeak(r){var f=fcOf(r),pk=null;if(!f)return null;f.p.forEach(function(x){if(!pk||x[1]>pk.w)pk={h:x[0],w:x[1]}});return pk}
+function fcPeak(r,day){var f=fcOf(r),pk=null;if(!f)return null;(day?fcPts(r,day):f.p).forEach(function(x){if(!pk||x[1]>pk.w)pk={h:x[0],w:x[1]}});return pk}
 function fcT(h){return (h<10?'0':'')+h+':00'}
 function fcStrip(r,day){
   var f=fcOf(r);
   if(!f)return FC[r.park]&&!r.o.closed?'<p class="fine" style="margin:8px 0 0">📈 Esta atracción no trae pronóstico de fila por hora.</p>':'';
-  var mx=1,best=fcBest(r,day),pk=fcPeak(r),n=isToday(day)&&fcSame(day,f)?nowMin():null,nh=n===null?-1:Math.floor(n/60);
-  f.p.forEach(function(x){if(x[1]>mx)mx=x[1]});
-  var cols=f.p.map(function(x){
+  var mx=1,best=fcBest(r,day),pk=fcPeak(r,day),pts=fcPts(r,day),n=isToday(day)&&fcSame(day,f)?nowMin():null,nh=n===null?-1:Math.floor(n/60);
+  pts.forEach(function(x){if(x[1]>mx)mx=x[1]});
+  var cols=pts.map(function(x){
     var c=x[1]<=20?'g':(x[1]<=45?'y':'r');
     return '<span class="fcc'+(x[0]===nh?' now':'')+(best&&x[0]===best.h?' best':'')+'"><em>'+x[1]+'</em><i class="'+c+'" style="height:'+Math.max(4,Math.round(x[1]/mx*60))+'px"></i><small>'+x[0]+'</small></span>';
   }).join('');
@@ -1235,9 +1269,31 @@ function fcCard(day){
   return '<div class="card"><h2 style="margin:0 0 2px;font-size:15px">📈 Acomodar por las filas</h2><p class="fine" style="margin:0 0 8px">Tenés '+L.length+' sin hora y sin Lightning Lane con pronóstico de fila. Le pongo a cada una la hora con menos espera que no se pise con lo que ya tenés. Después podés cambiar cualquiera.</p><button class="btn" data-act="fcauto">Ponerles la mejor hora</button></div>';
 }
 function fcAuto(day){
-  var L=fcLoose(day).map(function(x){var b=fcBest(x.r,day),p=fcPeak(x.r);return {x:x,g:(p?p.w:0)-(b?b.w:0)}}).sort(function(a,b){return b.g-a.g}),n=0;
+  var L=fcLoose(day).map(function(x){var b=fcBest(x.r,day),p=fcPeak(x.r,day);return {x:x,g:(p?p.w:0)-(b?b.w:0)}}).sort(function(a,b){return b.g-a.g}),n=0;
   L.forEach(function(o){var b=fcBest(o.x.r,day);if(b){day.items[o.x.r.id].time=fcT(b.h);delete day.items[o.x.r.id].end;n++}});
   return n;
+}
+/* Tirita de colores por hora para el listado, cuando se planifica otro día */
+function fcMini(r,day){
+  if(isToday(day)||r.o.closed)return '';
+  var p=fcPts(r,day);if(!p.length)return '';
+  return '<span class="fcm" aria-hidden="true">'+p.map(function(x){return '<i class="'+(x[1]<=20?'g':(x[1]<=45?'y':'r'))+'"></i>'}).join('')+'</span>';
+}
+/* En otro día no va la espera de ahora (el parque puede estar cerrado): solo si está en refacción */
+function wPill(r,day){
+  if(isToday(day))return waitPill(r);
+  var x=liveOf(r);return x&&x.status==='REFURBISHMENT'?waitPill(r):'';
+}
+function fcOpts(sel,r,day){
+  var h=timeOpts(sel);if(!fcOf(r))return h;
+  return h.replace(/>(\d\d:\d\d)<\/option>/g,function(m,t){var v=fcAt(r,t);return '>'+t+(v!=null?' · ~'+v+' min':'')+'</option>'});
+}
+/* Cartel de modo planificación: día futuro */
+function planBar(day,pid){
+  if(isToday(day))return '';
+  var s=schOf(day,pid),f=FC[pid],n=f?Object.keys(f.r).length:0;
+  return '<div class="pnote" style="background:var(--soft);color:var(--pri2)"><b>🗓 Planificando el '+esc(fmtDate(day.date))+'</b>'+(s?' · '+esc(PK[pid].name)+' abre '+s[0]+' y cierra '+s[1]:'')+'.<br>'+
+    (n?'En vez de las esperas de ahora te muestro la <b>fila estimada por hora</b> desde que abre: verde poca, amarillo media, rojo mucha. La trae'+(n===1?'':'n')+' '+n+' atracci'+(n===1?'ón':'ones')+'.':'Todavía no hay pronóstico de filas por hora para este parque. Probá en un rato.')+'</div>';
 }
 /* ---- Plan compartido en vivo (sala con código) ---- */
 var SK='pj_sala_v1',SY=null,SYRE=/^[A-HJ-NP-Z2-9]{6}$/;
@@ -1604,7 +1660,7 @@ function ctl(r,it){
   h+=fcStrip(r,day);
   if(it){
     var win=(it.ll&&x&&x.ret&&x.ret.state==='AVAILABLE'&&x.ret.start)?'<button class="useb" data-act="usewin" data-id="'+r.id+'" data-t="'+x.ret.start+'" data-e="'+(x.ret.end||'')+'">Usar ventana '+x.ret.start+'</button>':'';
-    h+='<div class="rg"><label class="tsel"><span>🕘 Hora</span><select data-act="time" data-id="'+r.id+'" aria-label="Hora de '+esc(r.name)+' (hora de Orlando)">'+timeOpts(it.time)+'</select></label>'+
+    h+='<div class="rg"><label class="tsel"><span>🕘 Hora</span><select data-act="time" data-id="'+r.id+'" aria-label="Hora de '+esc(r.name)+' (hora de Orlando)">'+(it.ll?timeOpts(it.time):fcOpts(it.time,r,day))+'</select></label>'+
     (r.ll?'<button class="llb'+(it.ll?' on':'')+'" data-act="llt" data-id="'+r.id+'" aria-pressed="'+(!!it.ll)+'">⚡ Lightning Lane'+(it.ll?' ✓':'')+'</button>':'')+win+'</div>';
   }
   if(r.ll)h+='<p class="fine" style="margin:8px 0 0">'+LLX[r.ll]+'</p>';
@@ -1624,7 +1680,7 @@ function rideRow(r,day,showLand){
   '<div class="rrow"><button class="rhead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'"'+(off?' disabled':'')+'>'+
   '<span class="icw">'+icoHtml(r)+(n?'<i class="okm" aria-hidden="true">✓</i>':'')+'</span>'+
   '<span class="rtxt"><b>'+(fv?'<span class="st" title="Imperdible">★</span> ':'')+esc(r.name)+'</b><span class="sub">'+t[1]+(showLand?' · '+esc(r.land):'')+durTxt(r)+(distTxt(r)?' · '+distTxt(r):'')+'</span><span class="tags">'+
-  (off?'<span class="b b0">Cerrada</span>':(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':'')+waitPill(r)+resBadge(it)+intBadge(r)+(it&&it.ll?'':llBadge(r))+(hmin(r)?'<span class="b b0">📏 '+hmin(r)+' cm</span>':'')+(ac?'<span class="b b0">🔔 '+ac+' min</span>':'')+fcBadge(r,day))+'</span></span></button>'+
+  (off?'<span class="b b0">Cerrada</span>':(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':'')+wPill(r,day)+resBadge(it)+intBadge(r)+(it&&it.ll?'':llBadge(r))+(hmin(r)?'<span class="b b0">📏 '+hmin(r)+' cm</span>':'')+(ac?'<span class="b b0">🔔 '+ac+' min</span>':'')+fcBadge(r,day))+'</span>'+fcMini(r,day)+'</span></button>'+
   (off?'':'<button class="padd'+(sel?' on':'')+'" data-act="tog" data-id="'+r.id+'" aria-pressed="'+sel+'" aria-label="'+(sel?'Quitar de':'Agregar a')+' Mi plan: '+esc(r.name)+'">'+(sel?'✓ En plan':'＋ Plan')+'</button>')+'</div>'+
   (r.o.note?'<p class="rnote">'+esc(r.o.note)+'</p>':'')+
   (op&&li?'<p class="rlive">'+esc(li)+'</p>':'')+
@@ -1697,7 +1753,7 @@ function obStep(n){
   }else capShow(paso+'<h2>¿Ya reservaste Lightning Lane?</h2><p>Si ya tenés reservas en la app de Disney, abrí <b>«Mis planes»</b>, sacá una captura de pantalla y subila: cargo las atracciones y los horarios por vos.</p><div class="acts"><button class="btn" data-act="obcap">📷 Subir capturas</button><button class="btn ghost" data-act="obrides">Todavía no: elegir atracciones</button></div>');
 }
 function renderRides(day){
-  var p=PK[day.park],q=U.q.trim(),h=ridesProg(day)+liveBar(p.id);
+  var p=PK[day.park],q=U.q.trim(),h=ridesProg(day)+(isToday(day)?liveBar(p.id):planBar(day,p.id));
   if(p.notes.length)h+='<details class="pnote"><summary>ℹ️ Cierres y obras en este parque ('+p.notes.length+')</summary>'+p.notes.map(function(n){return '<p>• '+esc(n)+'</p>'}).join('')+'</details>';
   h+=showsHtml(day);
   if(U.sort==='rec'){
@@ -1751,7 +1807,7 @@ function planCard(x){
   var r=x.r,it=x.it,day=cur(),n=dn(day,r.id),op=U.open===r.id;
   return '<div class="pc'+(n?' dn':'')+(op?' open':'')+'">'+
   '<button class="phead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'">'+icoHtml(r)+
-  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(n?'':durTxt(r))+(!n&&distTxt(r)?' · '+distTxt(r):'')+(!n&&!it.ll&&!isToday(day)&&fcAt(r,it.time)!=null?' · 📈 ~'+fcAt(r,it.time)+' min de fila a esa hora':'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):waitPill(r))+intBadge(r)+'</span></button>'+
+  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(n?'':durTxt(r))+(!n&&distTxt(r)?' · '+distTxt(r):'')+(!n&&!it.ll&&!isToday(day)&&fcAt(r,it.time)!=null?' · 📈 ~'+fcAt(r,it.time)+' min de fila a esa hora':'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):wPill(r,day))+intBadge(r)+'</span></button>'+
   '<button class="pdone'+(n?' on':'')+'" data-act="'+(n?'open':'done')+'" data-id="'+r.id+'" aria-label="'+(n?'Ver opciones de ':'Marcar como hecha: ')+esc(r.name)+'">'+(n>1?'×'+n:'✓')+'</button>'+
   (op?ctl(r,it):'')+'</div>';
 }
@@ -1779,6 +1835,7 @@ function readImport(t){
 function waUrl(msg){return 'https://wa.me/?text='+encodeURIComponent(msg)}
 function recKey(r,day){
   var e=liveOf(r),w=(e&&e.wait!=null)?e.wait:999,it=day.items[r.id];
+  if(!isToday(day)){var fb=fcBest(r,day);w=fb?fb.w:999;if(it){var fm=toMin(it.time);return fm===null?2000:fm}return (isFav(day,r.id)?100000:200000)+w}
   if(isDown(r))return 400000+w;
   if(dn(day,r.id))return 300000+w;
   if(it){var m=toMin(it.time);return m===null?2000:m}
