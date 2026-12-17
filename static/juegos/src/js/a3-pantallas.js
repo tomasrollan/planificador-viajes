@@ -53,7 +53,7 @@ function planCard(x){
   var r=x.r,it=x.it,day=cur(),n=dn(day,r.id),op=U.open===r.id;
   return '<div class="pc'+(n?' dn':'')+(op?' open':'')+'">'+
   '<button class="phead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'">'+icoHtml(r)+
-  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(n?'':durTxt(r))+(!n&&distTxt(r)?' · '+distTxt(r):'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):waitPill(r))+intBadge(r)+'</span></button>'+
+  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(n?'':durTxt(r))+(!n&&distTxt(r)?' · '+distTxt(r):'')+(!n&&!it.ll&&!isToday(day)&&fcAt(r,it.time)!=null?' · 📈 ~'+fcAt(r,it.time)+' min de fila a esa hora':'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):waitPill(r))+intBadge(r)+'</span></button>'+
   '<button class="pdone'+(n?' on':'')+'" data-act="'+(n?'open':'done')+'" data-id="'+r.id+'" aria-label="'+(n?'Ver opciones de ':'Marcar como hecha: ')+esc(r.name)+'">'+(n>1?'×'+n:'✓')+'</button>'+
   (op?ctl(r,it):'')+'</div>';
 }
@@ -122,7 +122,7 @@ function renderPlan(day){
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});
   return top+'<div class="ch" style="margin:2px 2px 6px"><h2 class="h2">Tu plan</h2><button class="lnk" data-act="sala" style="margin:0">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div><p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
   (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
-  showsPlan(day,false)+
+  showsPlan(day,false)+fcCard(day)+
   '<div>'+(function(){
     var ord=dps(day);if(ord.length<2)return pend.map(planCard).join('');
     var timed=pend.filter(function(x){return x.it.time}),un=pend.filter(function(x){return !x.it.time}).sort(function(a,b){return ord.indexOf(a.r.park)-ord.indexOf(b.r.park)}),out='',last=null,sec='';
@@ -133,7 +133,7 @@ function renderPlan(day){
   (!pend.length&&L.length?'<div class="empty" style="padding:14px">🎉 ¡Hiciste todo lo del plan!</div>':'')+
   (function(){var dx=doneExtra(day),tot=dne.length+dx.n+showsCount(day,true);return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dne.map(planCard).join('')+dx.h+'</div>'+showsPlan(day,true):''})()+
   '<div class="card sum" style="margin-top:14px">'+prog+'<div class="stats"><div><b>'+e.n+'</b><span>por hacer</span></div><div><b>⚡ '+e.ll+'</b><span>con Lightning Lane</span></div><div><b>'+(e.have?'~'+fmtMin(e.mins):'—')+'</b><span>de filas</span></div></div>'+
-  '<p class="fine" style="margin-bottom:0">'+(e.have?'Filas estimadas con las esperas de ahora (con Lightning Lane contamos ~5 min). '+(e.unk?'Sin dato en '+e.unk+'. ':''):'Cuando carguen las esperas en vivo vas a ver el tiempo estimado de filas.')+'</p></div>'+
+  '<p class="fine" style="margin-bottom:0">'+(e.have?(e.fc?'Filas estimadas con el pronóstico por hora, que es una referencia':'Filas estimadas con las esperas de ahora')+' (con Lightning Lane contamos ~5 min). '+(e.unk?'Sin dato en '+e.unk+'. ':''):'Cuando carguen las esperas en vivo vas a ver el tiempo estimado de filas.')+'</p></div>'+
   '<details class="more"><summary>Ponerle nombre al plan</summary><input type="text" id="ptitle" maxlength="60" placeholder="Ej: Familia Pérez" value="'+esc(day.title||'')+'" aria-label="Nombre del plan"><p class="fine">Aparece arriba del mensaje cuando lo compartís.</p></details>';
 }
 function renderBody(){

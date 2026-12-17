@@ -8,6 +8,7 @@ function doneBtns(r,day){
 function ctl(r,it){
   var day=cur(),x=liveOf(r),h='<div class="rctl">';
   h+='<div class="rg">'+doneBtns(r,day)+(LOC[r.id]?'<a class="gob" href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Cómo llegar</a>':'')+'</div>';
+  h+=fcStrip(r,day);
   if(it){
     var win=(it.ll&&x&&x.ret&&x.ret.state==='AVAILABLE'&&x.ret.start)?'<button class="useb" data-act="usewin" data-id="'+r.id+'" data-t="'+x.ret.start+'" data-e="'+(x.ret.end||'')+'">Usar ventana '+x.ret.start+'</button>':'';
     h+='<div class="rg"><label class="tsel"><span>🕘 Hora</span><select data-act="time" data-id="'+r.id+'" aria-label="Hora de '+esc(r.name)+' (hora de Orlando)">'+timeOpts(it.time)+'</select></label>'+
@@ -30,7 +31,7 @@ function rideRow(r,day,showLand){
   '<div class="rrow"><button class="rhead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'"'+(off?' disabled':'')+'>'+
   '<span class="icw">'+icoHtml(r)+(n?'<i class="okm" aria-hidden="true">✓</i>':'')+'</span>'+
   '<span class="rtxt"><b>'+(fv?'<span class="st" title="Imperdible">★</span> ':'')+esc(r.name)+'</b><span class="sub">'+t[1]+(showLand?' · '+esc(r.land):'')+durTxt(r)+(distTxt(r)?' · '+distTxt(r):'')+'</span><span class="tags">'+
-  (off?'<span class="b b0">Cerrada</span>':(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':'')+waitPill(r)+resBadge(it)+intBadge(r)+(it&&it.ll?'':llBadge(r))+(hmin(r)?'<span class="b b0">📏 '+hmin(r)+' cm</span>':'')+(ac?'<span class="b b0">🔔 '+ac+' min</span>':''))+'</span></span></button>'+
+  (off?'<span class="b b0">Cerrada</span>':(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>':'')+waitPill(r)+resBadge(it)+intBadge(r)+(it&&it.ll?'':llBadge(r))+(hmin(r)?'<span class="b b0">📏 '+hmin(r)+' cm</span>':'')+(ac?'<span class="b b0">🔔 '+ac+' min</span>':'')+fcBadge(r,day))+'</span></span></button>'+
   (off?'':'<button class="padd'+(sel?' on':'')+'" data-act="tog" data-id="'+r.id+'" aria-pressed="'+sel+'" aria-label="'+(sel?'Quitar de':'Agregar a')+' Mi plan: '+esc(r.name)+'">'+(sel?'✓ En plan':'＋ Plan')+'</button>')+'</div>'+
   (r.o.note?'<p class="rnote">'+esc(r.o.note)+'</p>':'')+
   (op&&li?'<p class="rlive">'+esc(li)+'</p>':'')+

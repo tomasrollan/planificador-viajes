@@ -1,12 +1,14 @@
 function estimate(day){
-  var L=planList(day).filter(function(x){return !dn(day,x.r.id)}),mins=0,unk=0,ll=0,have=false;
+  var L=planList(day).filter(function(x){return !dn(day,x.r.id)}),mins=0,unk=0,ll=0,have=false,fc=false;
   Object.keys(LIVE).forEach(function(k){if(LIVE[k]&&LIVE[k].data)have=true});
   L.forEach(function(x){
     if(x.it.ll){ll++;mins+=5;return}
+    /* Otro día: no sirven las esperas de ahora, va el pronóstico de la hora elegida (o de la mejor hora) */
+    if(!isToday(day)){var b=fcBest(x.r,day),v=x.it.time?fcAt(x.r,x.it.time):(b?b.w:null);fc=true;if(v!=null){mins+=v;have=true}else unk++;return}
     var e=liveOf(x.r);
     if(e&&e.wait!=null)mins+=e.wait;else unk++;
   });
-  return {mins:mins,unk:unk,ll:ll,have:have,n:L.length};
+  return {mins:mins,unk:unk,ll:ll,have:have,n:L.length,fc:fc};
 }
 
 function warnings(day){

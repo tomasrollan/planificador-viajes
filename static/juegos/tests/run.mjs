@@ -48,8 +48,10 @@ const IMG = 'data:image/jpeg;base64,' + 'A'.repeat(64);
 const RESP = '```json\n{"fecha":{"dia":16,"mes":12},"reservas":[{"nombre":"Space Mountain","tipo":"atraccion","lightning":true,"inicio":"12:25","fin":"1:25 p.m."},{"nombre":"Be Our Guest","tipo":"restaurante","lightning":false,"inicio":"12:45","fin":null}]}\n```';
 
 // ---------- App en jsdom ----------
+const PRON = { 'Mad Tea Party': [10, 15, 5, 30, 40], 'Haunted Mansion': [50, 20, 10, 60, 25] }; // pronóstico por hora desde las 8
+const MAN = new Date(Date.parse(HOY + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
 const VIVO = () => [['Space Mountain', 55], ['Mad Tea Party', 5], ['Haunted Mansion', 20], ['Jingle Cruise', 25], ['Big Thunder Mountain Railroad', 30], ['TRON Lightcycle / Run', 70]]
-  .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } } }))
+  .map(([name, w], i) => ({ id: '00000000-0000-4000-8000-00000000001' + i, name, entityType: 'ATTRACTION', status: 'OPERATING', queue: { STANDBY: { waitTime: w } }, ...(PRON[name] ? { forecast: PRON[name].map((v, k) => ({ time: HOY + 'T' + String(8 + k).padStart(2, '0') + ':00:00-05:00', waitTime: v, percentage: v })) } : {}) }))
   .concat([{ name: 'Happily Ever After', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 60) + ':00-05:00', endTime: HOY + 'T' + tt(N + 60) + ':00-05:00' }] }, { name: 'Meet Ariel at Her Grotto', entityType: 'SHOW', showtimes: [{ startTime: HOY + 'T' + tt(N + 30) + ':00-05:00' }] }]);
 function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null } = {}) {
   return new Promise((res) => {
@@ -216,6 +218,24 @@ await prueba('shows del día: horario, dónde es y se suma al plan', async () =>
   assert.ok(!a.$$('.card h2').some((e) => T(e) === '🎆 Shows y desfiles'), 'ya no queda arriba como pendiente');
   a.click(a.$('#syb')); a.click(a.$('[data-act=resumen]')); await wait(40);
   assert.match(a.w.__clip.at(-1), /Shows que vimos: Happily Ever After/);
+  assert.deepEqual(a.errs, []);
+});
+await prueba('pronóstico por hora: sirve de referencia para mañana y acomoda las horas sin pisar el Lightning Lane', async () => {
+  const a = await abrir(dia({ 'mk__mad-tea-party': { time: '', ll: false }, 'mk__haunted-mansion': { time: '', ll: false }, 'mk__space-mountain': { time: '10:00', end: '11:00', ll: true } }, { date: MAN }));
+  assert.match(T(a.$$('.card').find((e) => /Acomodar por las filas/.test(T(e)))), /Tenés 2 sin hora/);
+  a.click(a.$('[data-act=fcauto]'));
+  const it = a.plan().days[0].items;
+  assert.equal(it['mk__haunted-mansion'].time, '09:00', 'las 10 están ocupadas por el Lightning Lane');
+  assert.equal(it['mk__mad-tea-party'].time, '08:00'); assert.equal(it['mk__space-mountain'].time, '10:00');
+  assert.ok(!a.$('[data-act=fcauto]'));
+  assert.match(T(a.$('#body')), /~10 min de fila a esa hora/); assert.match(T(a.$('#body')), /~35 min/); assert.match(T(a.$('#body')), /pronóstico por hora/);
+  a.click(a.$('[data-v=rides]'));
+  const fila = a.$$('.ride').find((e) => /Mad Tea Party/.test(T(e)));
+  assert.match(T(fila), /Menos fila 8 h · ~10 min/);
+  a.click(fila.querySelector('[data-act=open]'));
+  const fc = a.$('.fc'); assert.equal(fc.querySelectorAll('.fcc').length, 5); assert.match(T(fc), /Más fila: 12 h · ~40 min/); assert.match(T(fc), /Referencia: el pronóstico del/);
+  assert.ok(!a.$$('.ride').some((e) => /Space Mountain/.test(T(e)) && /Menos fila/.test(T(e))), 'sin pronóstico no se inventa');
+  assert.ok(JSON.parse(a.w.localStorage.getItem('pj_fc_v1')).mk.r['mk__haunted-mansion']);
   assert.deepEqual(a.errs, []);
 });
 await prueba('capturas: reconoce lo que ya estaba aunque la fecha se lea mal e ignora restaurantes', async () => {
