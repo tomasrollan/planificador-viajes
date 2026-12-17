@@ -1,4 +1,20 @@
 var tt=null;
+/* Un poco de magia al marcar algo como hecho: estrellitas que salen del botón y el ícono que se esfuma.
+   No se muestra si el celu pide menos animaciones. */
+function magia(el,ico){
+  try{
+    if(!el||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+    var b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,f=document.createElement('div'),h='',S=['✨','⭐','🌟','💫','✨','⭐'];
+    f.className='fx';f.setAttribute('aria-hidden','true');f.style.left=x+'px';f.style.top=y+'px';
+    for(var i=0;i<16;i++){
+      var an=(i/16)*Math.PI*2+Math.random()*.5,ds=50+Math.random()*80;
+      h+='<i style="--dx:'+Math.round(Math.cos(an)*ds)+'px;--dy:'+Math.round(Math.sin(an)*ds-30)+'px;--r:'+Math.round(Math.random()*360-180)+'deg;animation-delay:'+Math.round(Math.random()*120)+'ms;font-size:'+(12+Math.round(Math.random()*14))+'px">'+S[i%S.length]+'</i>';
+    }
+    f.innerHTML='<b></b>'+(ico?'<em>'+ico+'</em>':'')+h;
+    document.body.appendChild(f);setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f)},1500);
+    if(navigator.vibrate)navigator.vibrate([15,40,25]);
+  }catch(e){}
+}
 function toast(m,act){
   var t=document.getElementById('toast');
   document.getElementById('tmsg').textContent=m;
@@ -95,7 +111,7 @@ document.addEventListener('click',function(e){
   else if(a==='obrides'){obEnd();mHide();U.view='rides';renderControls();renderTabs();renderBody()}
   else if(a==='obskip'){obEnd();mHide()}
   else if(a==='near'){nearToggle(false)}
-  else if(a==='done'){markDone(d,el.dataset.id,1)}
+  else if(a==='done'){magia(el,RIDES[el.dataset.id]&&TY[RIDES[el.dataset.id].t]&&TY[RIDES[el.dataset.id].t][0]);markDone(d,el.dataset.id,1)}
   else if(a==='undone'){markDone(d,el.dataset.id,-1)}
   else if(a==='sugadd'){var sid=el.dataset.id;if(RIDES[sid]&&!d.items[sid]){d.items[sid]={time:'',ll:false};save();renderBody();renderTabs();renderDaybar();var bc2=document.querySelector('.ntab .cnt');if(bc2)bc2.classList.add('bump');toast('Agregada a «Mi plan» ✔')}}
   else if(a==='cap'&&!CAPSEEN){
@@ -129,7 +145,7 @@ document.addEventListener('click',function(e){
   else if(a==='altno'){ALT=0;try{localStorage.removeItem('pj_alt_v1')}catch(e){}mHide();renderControls();renderBody()}
   else if(a==='shows'){U.shows=!U.shows;renderBody()}
   else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else{d.xs[xk]={n:el.dataset.n,t:el.dataset.t};if(/^\d\d:\d\d$/.test(el.dataset.e||''))d.xs[xk].e=el.dataset.e}save();renderBody()}
-  else if(a==='xdone'){var xd=d.xs&&d.xs[el.dataset.k];if(xd){if(xd.d)delete xd.d;else xd.d=1;save();renderBody();toast(xd.d?'✅ Visto: '+xd.n:'Desmarcado')}}
+  else if(a==='xdone'){var xd=d.xs&&d.xs[el.dataset.k];if(xd){if(xd.d)delete xd.d;else{xd.d=1;magia(el,'🎆')}save();renderBody();toast(xd.d?'✅ Visto: '+xd.n:'Desmarcado')}}
   else if(a==='xrm'){if(d.xs)delete d.xs[el.dataset.k];save();renderBody()}
   else if(a==='resumen'){var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
   else if(a==='pushon'){pushOn()}

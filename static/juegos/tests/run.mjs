@@ -178,6 +178,7 @@ await prueba('sumar al plan, marcar hecha y verla en verde; el plan queda guarda
   a.click(a.$('[data-v=plan]'));
   assert.match(T(a.$$('h3').find((e) => /hechas/.test(T(e)))), /\(1\)/);
   assert.equal(a.plan().days[0].done['mk__space-mountain'].n, 1);
+  assert.equal(a.$$('.fx i').length, 16, 'estrellitas al marcar como hecha');
   assert.deepEqual(a.errs, []);
 });
 await prueba('«¿Qué hago ahora?» no sugiere lo reservado con Lightning Lane y ordena por menor espera', async () => {
