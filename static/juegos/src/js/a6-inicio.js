@@ -19,7 +19,7 @@ if(/^#s=/.test(location.hash)||QS){
   }
 }
 try{if(localStorage.getItem('pj_geo_v1')==='1'&&navigator.geolocation){GEO=true;geoStart()}}catch(e){}
-renderAll();renderSy();syInstall();if(SY)syncNow();pushSync();
+goToday();renderAll();renderSy();syInstall();if(SY)syncNow();pushSync();
 if(UIY>0){setTimeout(function(){window.scrollTo(0,UIY)},60);setTimeout(function(){window.scrollTo(0,UIY);UIY=0},700)}
 if(S.days.some(dayHas)||SY||AUTOJ)obEnd();
 else if(!OB&&document.getElementById('cmodal').hidden&&document.getElementById('imodal').hidden)obStep(1);

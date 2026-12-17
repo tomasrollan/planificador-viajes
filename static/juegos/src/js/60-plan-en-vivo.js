@@ -163,7 +163,7 @@ function syJoin(code){
     var remote=cleanDays(res.j.doc&&res.j.doc.days),snap=JSON.stringify(S);
     SY={code:code,v:res.j.v,base:cl(remote)};syStore();SYS.err=0;SYS.last=Date.now();
     var joined=cleanDays(joinMerge(cleanDays(S.days),remote));
-    S.cur=null;syApply(joined);renderSy();
+    S.cur=null;syApply(joined);if(goToday())renderAll();renderSy();
     salaModal('Ya estás en el plan compartido.');
     syncNow();
   }).catch(function(){toast('No pude conectarme. Revisá la conexión y probá de nuevo.')});

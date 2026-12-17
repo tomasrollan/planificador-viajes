@@ -139,6 +139,12 @@ await prueba('pronóstico por hora: se guarda el último y se devuelve cuando la
   assert.equal((await pedir(entorno(), '/api/pron?p=zz')).status, 503);
   assert.equal((await pedir(entorno({ AVISOS: {} }), '/api/pron?p=zz')).status, 400);
 });
+await prueba('el día de hoy dice «Hoy» y la app abre siempre en ese día', async () => {
+  const a = await abrir({ pj_ob_v1: '1', pj_disney_v1: { days: [{ id: 'd0', park: 'hs', date: MAN, items: { 'hs__toy-story-mania': { time: '', ll: false } } }, { id: 'd1', park: 'mk', date: HOY, items: { 'mk__space-mountain': { time: '12:25', ll: true } } }], cur: 'd0' } });
+  const chips = a.$$('[data-act=day]').map(T);
+  assert.equal(chips.filter((t) => /Hoy/.test(t)).length, 1); assert.match(T(a.$('[data-act=day].on')), /Hoy/);
+  assert.match(T(a.$('#body')), /Space Mountain/); assert.deepEqual(a.errs, []);
+});
 await prueba('manifest con el código del plan compartido (ícono de iPhone)', async () => {
   const env = { ASSETS: { fetch: async () => new Response(readFileSync(join(here, '../public/manifest.webmanifest'), 'utf8')) } };
   const m = await (await pedir(env, '/api/manifest?s=9t4a6g')).json();

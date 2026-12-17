@@ -1,4 +1,6 @@
-function dayLabel(d,i){return dps(d).map(function(k){return PK[k].emoji}).join('')+' '+(d.date?fmtDate(d.date):'Día '+(i+1))}
+function dayLabel(d,i){return dps(d).map(function(k){return PK[k].emoji}).join('')+' '+(d.date?(d.date===todayOrl()?'Hoy':fmtDate(d.date)):'Día '+(i+1))}
+/* Al abrir la app (o al refrescar) se arranca siempre en el día de hoy, si está cargado */
+function goToday(){var t=todayOrl(),d=S.days.filter(function(x){return x.date===t})[0];if(d&&S.cur!==d.id){S.cur=d.id;return true}return false}
 function renderDaybar(){
   var h=S.days.map(function(d,i){
     var on=d.id===S.cur;
