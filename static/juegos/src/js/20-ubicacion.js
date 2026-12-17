@@ -1,5 +1,5 @@
 /* ---- Ubicación de las atracciones, "Cerca de mí" y "Cómo llegar" ---- */
-var LOC={},SLOC={},LK='pj_loc_v2',LOCT=0,POS=null,WID=null,GEO=false,LASTR=0;
+var LOC={},SLOC={},LK='pj_loc_v3',LOCT=0,POS=null,WID=null,GEO=false,LASTR=0;
 try{var lc=JSON.parse(localStorage.getItem(LK));if(lc&&lc.m&&lc.t){LOC=lc.m;SLOC=lc.s||{};LOCT=lc.t}}catch(e){}
 function parseLocs(pid,json){
   var byKey={};
@@ -7,12 +7,15 @@ function parseLocs(pid,json){
     var l=e&&e.location;
     if(!l||typeof l.latitude!=='number'||typeof l.longitude!=='number')return;
     if(e.entityType==='ATTRACTION')byKey[mkey(e.name)]=[l.latitude,l.longitude];
-    else if(e.entityType==='SHOW')SLOC[pid+'|'+slug(String(e.name||'')).slice(0,60)]=[l.latitude,l.longitude];
+    else if(e.entityType==='SHOW'){SLOC[pid+'|'+slug(String(e.name||'')).slice(0,60)]=[l.latitude,l.longitude];
+      /* Varias de nuestro listado (Indiana Jones, Frozen Sing-Along…) la fuente las da como show: también sirven para «Cómo llegar» */
+      if(!byKey[mkey(e.name)])byKey['s:'+mkey(e.name)]=[l.latitude,l.longitude]}
   });
   Object.keys(RIDES).forEach(function(id){
     var r=RIDES[id];if(r.park!==pid)return;
     var keys=[mkey(r.name)].concat((ALIAS[r.name]||[]).map(mkey)),pt=null;
     for(var i=0;i<keys.length&&!pt;i++)pt=byKey[keys[i]];
+    for(i=0;i<keys.length&&!pt;i++)pt=byKey['s:'+keys[i]];
     if(pt)LOC[id]=pt;
   });
 }

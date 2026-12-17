@@ -67,7 +67,8 @@ function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null, coo
         if (u.includes('/children') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ children: [
           { name: 'Mad Tea Party', entityType: 'ATTRACTION', location: { latitude: 28.4195, longitude: -81.58 } },
           { name: 'Space Mountain', entityType: 'ATTRACTION', location: { latitude: 28.4188, longitude: -81.5782 } },
-          { name: 'Happily Ever After', entityType: 'SHOW', location: { latitude: 28.41955, longitude: -81.5801 } }] }) });
+          { name: 'Happily Ever After', entityType: 'SHOW', location: { latitude: 28.41955, longitude: -81.5801 } },
+          { name: 'Haunted Mansion', entityType: 'SHOW', location: { latitude: 28.4208, longitude: -81.5829 } }] }) });
         if (u.includes('/schedule') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ schedule: [{ date: MAN, type: 'OPERATING', openingTime: MAN + 'T08:00:00-05:00', closingTime: MAN + 'T22:00:00-05:00' }, { date: MAN, type: 'TICKETED_EVENT', openingTime: MAN + 'T07:30:00-05:00', closingTime: MAN + 'T08:00:00-05:00' }] }) });
         if (u.includes('themeparks')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ liveData: [], children: [] }) });
         return Promise.reject(new Error('sin red'));
@@ -179,6 +180,7 @@ await prueba('sumar al plan, marcar hecha y verla en verde; el plan queda guarda
   assert.match(T(a.$$('h3').find((e) => /hechas/.test(T(e)))), /\(1\)/);
   assert.equal(a.plan().days[0].done['mk__space-mountain'].n, 1);
   assert.equal(a.$$('.fx i').length, 16, 'estrellitas al marcar como hecha');
+  assert.ok(JSON.parse(a.w.localStorage.getItem('pj_loc_v3')).m['mk__haunted-mansion'], 'si la fuente la da como show, igual tiene «Cómo llegar»');
   assert.deepEqual(a.errs, []);
 });
 await prueba('«¿Qué hago ahora?» no sugiere lo reservado con Lightning Lane y ordena por menor espera', async () => {
