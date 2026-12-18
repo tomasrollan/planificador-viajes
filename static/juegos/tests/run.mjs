@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { armar } from '../build.mjs';
 import worker, { Sala, parseReservas, sacarPronostico } from '../worker.js';
 import { pronDe } from '../worker/pronostico.js';
+import { Avisos } from '../worker/avisos.js';
 
 const require = createRequire(import.meta.url);
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -155,6 +156,26 @@ await prueba('manifest con el código del plan compartido (ícono de iPhone)', a
   assert.equal((await (await pedir(env, '/api/manifest?s=<x>')).json()).start_url, '/');
   const ck = (ua) => worker.fetch(new Request('https://app.test/api/manifest', { headers: { cookie: 'a=1; pj_s=9T4A6G', 'user-agent': ua } }), env).then((r) => r.json());
   assert.equal((await ck('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0)')).start_url, '/?s=9T4A6G'); assert.equal((await ck('Mozilla/5.0 (Linux; Android 16)')).start_url, '/');
+});
+await prueba('notificación cuando reabre una atracción que había cerrado por falla (una vez por falla)', async () => {
+  const P = '1c84a229-8862-4648-9c71-378ddd2c7693', E = '00000000-0000-4000-8000-000000000001', ep = 'https://fcm.googleapis.com/fcm/send/abc';
+  const av = new Avisos({ storage: almacen() }, {}); let envios = 0, estado = 'OPERATING'; av.send = async () => { envios++; return 201; }; av.vapid = async () => ({ pub: 'x' });
+  const real = globalThis.fetch; globalThis.fetch = async () => new Response(JSON.stringify({ liveData: [{ id: E, status: estado }] }));
+  const sub = () => av.fetch(new Request('https://avisos/sub', { method: 'POST', body: JSON.stringify({ endpoint: ep, alerts: [], evs: [], reop: [{ park: P, eid: E, name: 'Expedition Everest' }] }) }));
+  const msgs = async () => (await (await av.fetch(new Request('https://avisos/msg', { method: 'POST', body: JSON.stringify({ endpoint: ep }) }))).json()).msgs;
+  try {
+    await sub(); assert.ok(await av.state.storage.getAlarm(), 'queda programado el chequeo');
+    await av.alarm(); assert.equal(envios, 0, 'abierta desde el principio: no avisa');
+    estado = 'DOWN'; await av.alarm(); assert.equal(envios, 0);
+    await sub(); // el celu vuelve a sincronizar: no se pierde que estaba con falla
+    estado = 'OPERATING'; await av.alarm(); assert.equal(envios, 1);
+    assert.match((await msgs())[0].title, /Reabrió Expedition Everest/);
+    await av.alarm(); assert.equal(envios, 1, 'no repite');
+    estado = 'DOWN'; await av.alarm(); estado = 'CLOSED'; await av.alarm(); estado = 'OPERATING'; await av.alarm();
+    assert.equal(envios, 1, 'si cerró por el fin del día, al abrir a la mañana no avisa');
+  } finally { globalThis.fetch = real; }
+  const r = await pedir(entorno({ AVISOS: { idFromName: (n) => n, get: () => ({ fetch: async (u, o) => new Response(o.body) }) } }), '/api/push/sub', { method: 'POST', body: { endpoint: ep, reop: [{ park: P, eid: E, name: 'X' }, { park: 'malo', eid: E }] } });
+  assert.equal((await r.json()).reop.length, 1, 'solo acepta identificadores válidos');
 });
 await prueba('lo que no es /api va a los archivos de la app', async () => assert.equal(await (await pedir(entorno(), '/')).text(), 'asset'));
 

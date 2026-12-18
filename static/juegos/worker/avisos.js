@@ -64,10 +64,13 @@ export class Avisos {
       endpoint: body.endpoint, upd: Date.now(), pend: (old && old.pend) || [], fired,
       alerts: body.alerts.filter((a) => !fired.includes(a.eid)),
       evs: body.evs,
+      // Atracciones a vigilar por si cierran por falla y reabren; se recuerda el último estado visto de cada una.
+      reop: body.reop || [], rst: {},
     };
+    s.reop.forEach((r) => { if (old && old.rst && old.rst[r.eid]) s.rst[r.eid] = old.rst[r.eid]; });
     await st.put(id, s);
     // Próximo chequeo: enseguida si hay filas para vigilar; si solo hay horarios, justo a esa hora.
-    let next = s.alerts.length ? Date.now() + 45000 : Infinity;
+    let next = s.alerts.length || s.reop.length ? Date.now() + 45000 : Infinity;
     s.evs.forEach((e) => { next = Math.min(next, e.at + 1000); });
     const cur = await st.getAlarm();
     if (next < Infinity && (!cur || next < cur)) await st.setAlarm(Math.max(next, Date.now() + 3000));
@@ -81,6 +84,7 @@ export class Avisos {
       for (const [k, s] of subs) {
         if (now - s.upd > 36 * 3600e3) { await st.delete(k); subs.delete(k); continue; }
         s.alerts.forEach((a) => { parks[a.park] = 1; });
+        (s.reop || []).forEach((a) => { parks[a.park] = 1; });
       }
       const base = this.env.LIVE_BASE || 'https://api.themeparks.wiki/v1';
       await Promise.all(Object.keys(parks).map(async (p) => {
@@ -107,6 +111,17 @@ export class Avisos {
           } else left.push(a);
         }
         s.alerts = left;
+        // Reapertura: si la vimos cerrada por falla y ahora funciona, se avisa (una vez por cada falla).
+        for (const a of s.reop || []) {
+          const e = live[a.park] && live[a.park][a.eid];
+          const cur = !e ? '' : e.status === 'DOWN' ? 'd' : e.status === 'OPERATING' ? 'u' : '';
+          s.rst = s.rst || {};
+          // Cierre normal (fin del día): se olvida la falla, así no avisa «reabrió» a la mañana siguiente.
+          if (e && e.status === 'CLOSED' && s.rst[a.eid]) { delete s.rst[a.eid]; dirty = true; }
+          if (!cur) continue;
+          if (s.rst[a.eid] === 'd' && cur === 'u') msgs.push({ title: '🟢 Reabrió ' + a.name, body: 'Estaba cerrada por falla y volvió a funcionar.', tag: 're-' + a.eid });
+          if (s.rst[a.eid] !== cur) { s.rst[a.eid] = cur; dirty = true; }
+        }
         const keep = [];
         for (const ev of s.evs) {
           if (ev.at > now) keep.push(ev);
@@ -122,7 +137,7 @@ export class Avisos {
           if (code === 404 || code === 410) { await st.delete(k); continue; }
         }
         if (dirty) await st.put(k, s);
-        if (s.alerts.length) next = Math.min(next, Date.now() + 120000);
+        if (s.alerts.length || (s.reop || []).length) next = Math.min(next, Date.now() + 120000);
         s.evs.forEach((e) => { next = Math.min(next, e.at + 1000); });
       }
       await st.put('tick', { at: now, subs: subs.size, parques: Object.keys(live).length, enviados: sent, codigo: lastCode });
@@ -150,6 +165,9 @@ export async function pushApi(req, env, url) {
     out.alerts = (Array.isArray(b.alerts) ? b.alerts : []).slice(0, 20)
       .filter((a) => a && UUID.test(a.park) && UUID.test(a.eid) && Number(a.th) >= 1 && Number(a.th) <= 180)
       .map((a) => ({ park: a.park, eid: a.eid, name: str(a.name, 80), th: Math.round(Number(a.th)) }));
+    out.reop = (Array.isArray(b.reop) ? b.reop : []).slice(0, 30)
+      .filter((a) => a && UUID.test(a.park) && UUID.test(a.eid))
+      .map((a) => ({ park: a.park, eid: a.eid, name: str(a.name, 80) }));
     out.evs = (Array.isArray(b.evs) ? b.evs : []).slice(0, 20)
       .filter((e) => e && Number(e.at) > now - 60000 && Number(e.at) < now + 24 * 3600e3)
       .map((e) => ({ at: Number(e.at), title: str(e.title, 90), body: str(e.body, 160), tag: str(e.tag, 60) }));
