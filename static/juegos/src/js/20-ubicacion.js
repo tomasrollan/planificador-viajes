@@ -38,7 +38,10 @@ function dist(a,b){
 }
 /* Caminata real por los senderos (cuando hay): metros y segundos desde donde estás hasta cada atracción */
 var RT={o:null,t:0,d:{},busy:false,park:''};
-function rtOf(r){return (POS&&RT.o&&RT.d[r.id]&&dist(POS,RT.o)<90)?RT.d[r.id]:null}
+/* La ruta a pie solo vale si es razonable: en algunos parques (Animal Kingdom) el mapa de senderos tiene tramos sin conectar
+   y el cálculo da vueltas de kilómetros por afuera. Si se va a más del doble de la línea recta (+250 m), se usa la línea recta. */
+function rtOk(x,id){var p=LOC[id];if(!x||!p||!RT.o)return false;return x.m<=dist(RT.o,p)*2.2+250}
+function rtOf(r){return (POS&&RT.o&&RT.d[r.id]&&dist(POS,RT.o)<90&&rtOk(RT.d[r.id],r.id))?RT.d[r.id]:null}
 function distOf(r){var x=rtOf(r);if(x)return x.m;var p=LOC[r.id];return (POS&&p)?dist(POS,p):null}
 function walkOf(r){
   var x=rtOf(r);if(x)return Math.max(1,Math.round(x.s*1.2/60)); /* +20 % por la gente */
