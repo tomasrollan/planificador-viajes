@@ -692,7 +692,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)geoSt
 function waitPill(r){
   var L=LIVE[r.park],x=L&&L.data&&L.data[r.id];if(!x)return '';
   if(x.status==='CLOSED')return '<span class="w wx">Cerrada ahora</span>';
-  if(x.status==='DOWN')return '<span class="w wr">Con falla</span>';
+  if(x.status==='DOWN')return '<span class="w wr">Cerrada por falla</span>';
   if(x.status==='REFURBISHMENT')return '<span class="w wx">Refurbishment</span>';
   if(x.wait==null)return '';
   var c=x.wait<=20?'wg':(x.wait<=45?'wy':'wr');
