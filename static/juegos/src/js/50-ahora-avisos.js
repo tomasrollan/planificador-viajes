@@ -103,7 +103,7 @@ function nowHtml(day){
     h+='<p class="big">⚡ Andá a <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time+'.':' hasta las '+w.endTxt+' (te quedan <b>'+w.d+' min</b>).')+'</p>'+
     '<div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'<button class="mini" data-act="done" data-id="'+w.r.id+'">✓ Ya la hice</button></div>'+(distTxt(w.r)?'<p class="fine">'+distTxt(w.r)+'</p>':'');
   }else if(x.kind==='down'){
-    h+='<p class="big">⚠️ <b>'+esc(w.r.name)+'</b> está cerrada o con falla ahora. Tu Lightning Lane es '+(w.st==='open'?(w.est?'desde las '+w.it.time:'hasta las '+w.endTxt+' (te quedan <b>'+w.d+' min</b>)'):'a las '+w.it.time+' (en '+fmtMin(w.d)+')')+'.</p>'+
+    h+='<p class="big">⚠️ <b>'+esc(w.r.name)+'</b> está '+((liveOf(w.r)||{}).status==='DOWN'?'cerrada por falla':'cerrada')+' ahora. Tu Lightning Lane es '+(w.st==='open'?(w.est?'desde las '+w.it.time:'hasta las '+w.endTxt+' (te quedan <b>'+w.d+' min</b>)'):'a las '+w.it.time+' (en '+fmtMin(w.d)+')')+'.</p>'+
     '<p class="fine" style="margin-top:0">No vayas todavía. Mirá la app de Disney: cuando una atracción falla durante tu franja, suelen cambiarte la reserva por un pase para volver más tarde o usar en otra. Acá te aviso cuando reabra.</p>'+
     (x.list.length?'<p style="margin:8px 0 2px"><b>Mientras tanto:</b></p>'+x.list.map(function(c){return candRow(c,day)}).join(''):'')+
     '<div class="acts">'+goBtn(w.r,'🧭 Cómo llegar')+'<button class="mini" data-act="done" data-id="'+w.r.id+'">✓ Ya la hice</button></div>';
@@ -166,7 +166,7 @@ function alertsHtml(day){
     var r=RIDES[x.id];if(!r||dps(day).indexOf(r.park)<0)return;
     if(x.q==null&&!x.up&&x.id===dwn)return;
     if(x.q!=null){h+='\u0001<div class="al ok"><span>🔔 <b>'+esc(r.name)+'</b> bajó a <b>'+x.q+' min</b> (pediste aviso con '+x.th+' o menos).</span>'+(LOC[r.id]?'<a href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'')+'<button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';return}
-    h+='\u0001<div class="al '+(x.up?'ok':'bad')+'"><span>'+(x.up?'🟢 <b>'+esc(r.name)+'</b> reabrió':'⚠️ <b>'+esc(r.name)+'</b> se cerró o tiene una falla')+'</span><button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';
+    h+='\u0001<div class="al '+(x.up?'ok':'bad')+'"><span>'+(x.up?'🟢 <b>'+esc(r.name)+'</b> reabrió':'⚠️ <b>'+esc(r.name)+'</b> '+((liveOf(r)||{}).status==='DOWN'?'cerró por una falla':'se cerró'))+'</span><button data-act="evx" data-id="'+x.id+'" aria-label="Cerrar aviso">✕</button></div>';
   });
   return h;
 }

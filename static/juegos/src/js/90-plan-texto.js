@@ -29,7 +29,7 @@ function warnings(day){
   Object.keys(byT).sort().forEach(function(t){if(byT[t].length>1)w.push('A las '+t+' tenés '+byT[t].length+' cosas a la vez: '+byT[t].join(', ')+'.')});
   Lp.forEach(function(x){
     if(x.r.o.from&&day.date&&day.date>=x.r.o.from)w.push(x.r.name+': '+x.r.o.note);
-    if(isDown(x.r)&&LIVE[x.r.park]&&LIVE[x.r.park].data&&LIVE[x.r.park].data[x.r.id])w.push(x.r.name+' figura cerrada o con falla en este momento.');
+    if(isDown(x.r)&&LIVE[x.r.park]&&LIVE[x.r.park].data&&LIVE[x.r.park].data[x.r.id])w.push(x.r.name+' figura cerrada'+((liveOf(x.r)||{}).status==='DOWN'?' por falla':'')+' en este momento.');
   });
   return w;
 }

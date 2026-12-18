@@ -206,7 +206,7 @@ await prueba('Lightning Lane abierta pero la atracción con falla: un solo mensa
   assert.match(T(a.$('.nowc')), /Andá a Space Mountain/);
   CAIDAS.add('Space Mountain'); let b; try { b = await abrir(dia({ 'mk__space-mountain': { time: tt(N - 10), end: tt(N + 30), ll: true } })); } finally { CAIDAS.clear(); }
   const now = T(b.$('.nowc')); a.$$ = b.$$; a.$ = b.$; a.errs = b.errs;
-  assert.doesNotMatch(now, /Andá a/); assert.match(now, /Space Mountain está cerrada o con falla ahora/); assert.match(now, /Mientras tanto/); assert.match(now, /Mad Tea Party/);
+  assert.doesNotMatch(now, /Andá a/); assert.match(now, /Space Mountain está cerrada por falla ahora/); assert.match(now, /Mientras tanto/); assert.match(now, /Mad Tea Party/);
   assert.equal(a.$$('#alerts .al').filter((e) => /Space Mountain/.test(T(e))).length, 0);
   assert.ok(!a.$('.warn') || !/Space Mountain figura cerrada/.test(T(a.$('.warn'))));
   assert.deepEqual(a.errs, []);
