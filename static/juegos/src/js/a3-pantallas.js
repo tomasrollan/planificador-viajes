@@ -1,5 +1,5 @@
 function renderRides(day){
-  var p=PK[day.park],q=U.q.trim(),h=ridesProg(day)+(isToday(day)?liveBar(p.id):planBar(day,p.id));
+  var p=PK[day.park],q=U.q.trim(),h=ridesProg(day)+(isFut(day)?planBar(day,p.id):planBar(day,p.id)+liveBar(p.id));
   if(p.notes.length)h+='<details class="pnote"><summary>ℹ️ Cierres y obras en este parque ('+p.notes.length+')</summary>'+p.notes.map(function(n){return '<p>• '+esc(n)+'</p>'}).join('')+'</details>';
   h+=showsHtml(day);
   if(U.sort==='rec'){
@@ -53,7 +53,7 @@ function planCard(x){
   var r=x.r,it=x.it,day=cur(),n=dn(day,r.id),op=U.open===r.id;
   return '<div class="pc'+(n?' dn':'')+(op?' open':'')+'">'+
   '<button class="phead" data-act="open" data-id="'+r.id+'" aria-expanded="'+op+'">'+icoHtml(r)+
-  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(n?'':durTxt(r))+(!n&&distTxt(r)?' · '+distTxt(r):'')+(!n&&!it.ll&&!isToday(day)&&fcAt(r,it.time)!=null?' · 📈 ~'+fcAt(r,it.time)+' min de fila a esa hora':'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):wPill(r,day))+intBadge(r)+'</span></button>'+
+  '<span class="pb"><span class="pt">'+(n?('Hecha'+(it.ll&&it.time?' en tu Lightning Lane de las '+winTxt(it):(doneAt(day,r.id)?' a las '+doneAt(day,r.id):''))):(winTxt(it)||'Sin hora')+(it.ll?' · ⚡ Lightning Lane':''))+'</span><b>'+(isFav(day,r.id)?'<span class="st">★</span> ':'')+esc(r.name)+'</b><small>'+PK[r.park].emoji+' '+esc(r.land)+(n?'':durTxt(r))+(!n&&distTxt(r)?' · '+distTxt(r):'')+(!n&&!it.ll&&isFut(day)&&fcAt(r,it.time)!=null?' · 📈 ~'+fcAt(r,it.time)+' min de fila a esa hora':'')+'</small> '+(n?'<span class="b bd">✅ Hecha'+(n>1?' ×'+n:'')+'</span>'+(isDown(r)?waitPill(r):''):wPill(r,day))+intBadge(r)+'</span></button>'+
   '<button class="pdone'+(n?' on':'')+'" data-act="'+(n?'open':'done')+'" data-id="'+r.id+'" aria-label="'+(n?'Ver opciones de ':'Marcar como hecha: ')+esc(r.name)+'">'+(n>1?'×'+n:'✓')+'</button>'+
   (op?ctl(r,it):'')+'</div>';
 }
@@ -81,7 +81,7 @@ function readImport(t){
 function waUrl(msg){return 'https://wa.me/?text='+encodeURIComponent(msg)}
 function recKey(r,day){
   var e=liveOf(r),w=(e&&e.wait!=null)?e.wait:999,it=day.items[r.id];
-  if(!isToday(day)){var fb=fcBest(r,day);w=fb?fb.w:999;if(it){var fm=toMin(it.time);return fm===null?2000:fm}return (isFav(day,r.id)?100000:200000)+w}
+  if(isFut(day)){var fb=fcBest(r,day);w=fb?fb.w:999;if(it){var fm=toMin(it.time);return fm===null?2000:fm}return (isFav(day,r.id)?100000:200000)+w}
   if(isDown(r))return 400000+w;
   if(dn(day,r.id))return 300000+w;
   if(it){var m=toMin(it.time);return m===null?2000:m}

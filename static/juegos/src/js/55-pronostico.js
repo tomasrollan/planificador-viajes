@@ -98,8 +98,10 @@ function fcStrip(r,day){
     '<p class="fine" style="margin:6px 0 0">'+(best?'Menos fila: <b>'+best.h+' h · ~'+best.w+' min</b>':'Ya no quedan horas libres en el pronóstico')+(pk&&(!best||pk.w>best.w)?' · Más fila: '+pk.h+' h · ~'+pk.w+' min':'')+'. Minutos arriba, hora abajo (hora de Orlando). '+esc(fcRef(day,f))+'</p>'+
     (it&&!it.ll&&best&&it.time!==fcT(best.h)?'<div class="rg"><button class="useb" data-act="fcuse" data-id="'+r.id+'" data-t="'+fcT(best.h)+'">Poner a las '+fcT(best.h)+' (~'+best.w+' min de fila)</button></div>':'')+'</div>';
 }
+/* Modo planificación: solo para días que todavía no llegaron. En un día con fecha vieja se siguen viendo las esperas de ahora. */
+function isFut(day){return !!day.date&&day.date>todayOrl()}
 function fcBadge(r,day){
-  if(isToday(day)||r.o.closed)return '';
+  if(!isFut(day)||r.o.closed)return '';
   var b=fcBest(r,day);return b?'<span class="b b0">📈 Menos fila '+b.h+' h · ~'+b.w+' min</span>':'';
 }
 /* Atracciones del plan sin hora ni Lightning Lane que tienen pronóstico */
@@ -115,13 +117,13 @@ function fcAuto(day){
 }
 /* Tirita de colores por hora para el listado, cuando se planifica otro día */
 function fcMini(r,day){
-  if(isToday(day)||r.o.closed)return '';
+  if(!isFut(day)||r.o.closed)return '';
   var p=fcPts(r,day);if(!p.length)return '';
   return '<span class="fcm" aria-hidden="true">'+p.map(function(x){return '<i class="'+(x[1]<=20?'g':(x[1]<=45?'y':'r'))+'"></i>'}).join('')+'</span>';
 }
 /* En otro día no va la espera de ahora (el parque puede estar cerrado): solo si está en refacción */
 function wPill(r,day){
-  if(isToday(day))return waitPill(r);
+  if(!isFut(day))return waitPill(r);
   var x=liveOf(r);return x&&x.status==='REFURBISHMENT'?waitPill(r):'';
 }
 function fcOpts(sel,r,day){
@@ -131,6 +133,7 @@ function fcOpts(sel,r,day){
 /* Cartel de modo planificación: día futuro */
 function planBar(day,pid){
   if(isToday(day))return '';
+  if(!isFut(day))return '<div class="pnote">Este día tiene fecha del <b>'+esc(fmtDate(day.date))+'</b>, que ya pasó. Las esperas que ves son las de ahora. Si lo estás usando hoy, tocá el ✎ del día y cambiale la fecha para tener «¿Qué hago ahora?» y los avisos.</div>';
   var s=schOf(day,pid),f=FC[pid],n=f?Object.keys(f.r).length:0;
   return '<div class="pnote" style="background:var(--soft);color:var(--pri2)"><b>🗓 Planificando el '+esc(fmtDate(day.date))+'</b>'+(s?' · '+esc(PK[pid].name)+' abre '+s[0]+' y cierra '+s[1]:'')+'.<br>'+
     (n?'En vez de las esperas de ahora te muestro la <b>fila estimada por hora</b> desde que abre: verde poca, amarillo media, rojo mucha. La trae'+(n===1?'':'n')+' '+n+' atracci'+(n===1?'ón':'ones')+'.':'Todavía no hay pronóstico de filas por hora para este parque. Probá en un rato.')+'</div>';

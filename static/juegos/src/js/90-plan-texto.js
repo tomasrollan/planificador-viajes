@@ -4,7 +4,7 @@ function estimate(day){
   L.forEach(function(x){
     if(x.it.ll){ll++;mins+=5;return}
     /* Otro día: no sirven las esperas de ahora, va el pronóstico de la hora elegida (o de la mejor hora) */
-    if(!isToday(day)){var b=fcBest(x.r,day),v=x.it.time?fcAt(x.r,x.it.time):(b?b.w:null);fc=true;if(v!=null){mins+=v;have=true}else unk++;return}
+    if(isFut(day)){var b=fcBest(x.r,day),v=x.it.time?fcAt(x.r,x.it.time):(b?b.w:null);fc=true;if(v!=null){mins+=v;have=true}else unk++;return}
     var e=liveOf(x.r);
     if(e&&e.wait!=null)mins+=e.wait;else unk++;
   });

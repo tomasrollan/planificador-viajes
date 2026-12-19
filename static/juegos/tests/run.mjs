@@ -155,6 +155,14 @@ await prueba('ficha «De qué se trata»: todas las atracciones tienen descripci
   const m = T(a.$('#cbox')); assert.match(m, /Space Mountain/); assert.match(m, /Montaña rusa a oscuras/); assert.match(m, /Caídas grandes/); assert.match(m, /Ver la ficha oficial/); assert.ok(a.$('#cbox a[href="https://disneyworld.disney.go.com/attractions/magic-kingdom/space-mountain/"]')); assert.match(m, /Altura mínima\s*112 cm/); assert.match(m, /Multi Pass · Tier 1/);
   a.click(a.$('[data-act=mclose]')); assert.deepEqual(a.errs, []);
 });
+await prueba('un día con fecha vieja sigue mostrando las esperas de ahora (el modo planificación es solo para días futuros)', async () => {
+  const AYER = new Date(Date.parse(HOY + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+  const a = await abrir(dia({ 'mk__mad-tea-party': { time: '', ll: false } }, { date: AYER }));
+  assert.match(T(a.$('#body')), /Fila 5 min/);
+  a.click(a.$('[data-v=rides]'));
+  assert.match(T(a.$$('.ride').find((e) => /Mad Tea Party/.test(T(e)))), /Fila 5 min/);
+  assert.match(T(a.$('#body')), /ya pasó/); assert.doesNotMatch(T(a.$('#body')), /Planificando/); assert.deepEqual(a.errs, []);
+});
 await prueba('el día de hoy dice «Hoy» y la app abre siempre en ese día', async () => {
   const a = await abrir({ pj_ob_v1: '1', pj_disney_v1: { days: [{ id: 'd0', park: 'hs', date: MAN, items: { 'hs__toy-story-mania': { time: '', ll: false } } }, { id: 'd1', park: 'mk', date: HOY, items: { 'mk__space-mountain': { time: '12:25', ll: true } } }], cur: 'd0' } });
   const chips = a.$$('[data-act=day]').map(T);
