@@ -143,6 +143,18 @@ await prueba('pronóstico por hora: se guarda el último y se devuelve cuando la
   assert.equal((await pedir(entorno(), '/api/pron?p=zz')).status, 503);
   assert.equal((await pedir(entorno({ AVISOS: {} }), '/api/pron?p=zz')).status, 400);
 });
+await prueba('ficha «De qué se trata»: todas las atracciones tienen descripción y se abre desde la fila', async () => {
+  const src = readFileSync(join(here, '../src/js/00-datos.js'), 'utf8') , fichas = readFileSync(join(here, '../src/js/05-fichas.js'), 'utf8');
+  const INFO = new Function(fichas.slice(fichas.indexOf('var INFO='), fichas.indexOf('function infoModal')) + ';return INFO')();
+  const nombres = [...src.matchAll(/^\s+\[(['"])(.+?)\1,'[a-z]',\d/gm)].map((m) => m[2].replace(/\\'/g, "'"));
+  assert.ok(nombres.length > 80, 'se leyó el listado (' + nombres.length + ')');
+  assert.deepEqual(nombres.filter((n) => !INFO[n] || INFO[n][0].length < 30), [], 'sin descripción');
+  assert.deepEqual(Object.keys(INFO).filter((n) => !nombres.includes(n)), [], 'fichas que no corresponden a ninguna atracción');
+  const a = await abrir(dia({ 'mk__space-mountain': { time: '12:25', ll: true } }));
+  a.click(a.$('.pc [data-act=open]') || a.$('[data-act=open]')); a.click(a.$('[data-act=info]'));
+  const m = T(a.$('#cbox')); assert.match(m, /Space Mountain/); assert.match(m, /casi a oscuras/); assert.match(m, /Altura mínima\s*112 cm/); assert.match(m, /Multi Pass · Tier 1/);
+  a.click(a.$('[data-act=mclose]')); assert.deepEqual(a.errs, []);
+});
 await prueba('el día de hoy dice «Hoy» y la app abre siempre en ese día', async () => {
   const a = await abrir({ pj_ob_v1: '1', pj_disney_v1: { days: [{ id: 'd0', park: 'hs', date: MAN, items: { 'hs__toy-story-mania': { time: '', ll: false } } }, { id: 'd1', park: 'mk', date: HOY, items: { 'mk__space-mountain': { time: '12:25', ll: true } } }], cur: 'd0' } });
   const chips = a.$$('[data-act=day]').map(T);

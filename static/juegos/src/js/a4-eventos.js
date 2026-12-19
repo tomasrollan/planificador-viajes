@@ -131,6 +131,7 @@ document.addEventListener('click',function(e){
   else if(a==='share'){shareText(dayMsg(d))}
   else if(a==='closem'){document.getElementById('modal').hidden=true}
   else if(a==='reload'){var rp=vpark(d);delete LIVE[rp];renderBody();loadLive(rp).then(function(){watchLive();renderBody()})}
+  else if(a==='info'){infoModal(el.dataset.id)}
   else if(a==='fcuse'){if(d.items[el.dataset.id]){d.items[el.dataset.id].time=el.dataset.t;delete d.items[el.dataset.id].end;save();renderBody()}}
   else if(a==='fcauto'){fcAuto(d);save();renderBody()}
   else if(a==='usewin'){if(d.items[el.dataset.id]){d.items[el.dataset.id].time=el.dataset.t;d.items[el.dataset.id].end=el.dataset.e||'';if(!el.dataset.e)delete d.items[el.dataset.id].end;save();renderBody()}}

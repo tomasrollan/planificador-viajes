@@ -7,7 +7,7 @@ function doneBtns(r,day){
 }
 function ctl(r,it){
   var day=cur(),x=liveOf(r),h='<div class="rctl">';
-  h+='<div class="rg">'+doneBtns(r,day)+(LOC[r.id]?'<a class="gob" href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Cómo llegar</a>':'')+'</div>';
+  h+='<div class="rg">'+doneBtns(r,day)+(LOC[r.id]?'<a class="gob" href="'+mapsUrl(r)+'" target="_blank" rel="noopener">🧭 Cómo llegar</a>':'')+'<button data-act="info" data-id="'+r.id+'">ℹ️ De qué se trata</button></div>';
   h+=fcStrip(r,day);
   if(it){
     var win=(it.ll&&x&&x.ret&&x.ret.state==='AVAILABLE'&&x.ret.start)?'<button class="useb" data-act="usewin" data-id="'+r.id+'" data-t="'+x.ret.start+'" data-e="'+(x.ret.end||'')+'">Usar ventana '+x.ret.start+'</button>':'';
