@@ -152,7 +152,7 @@ await prueba('ficha «De qué se trata»: todas las atracciones tienen descripci
   assert.deepEqual(Object.keys(INFO).filter((n) => !nombres.includes(n)), [], 'fichas que no corresponden a ninguna atracción');
   const a = await abrir(dia({ 'mk__space-mountain': { time: '12:25', ll: true } }));
   a.click(a.$('.pc [data-act=open]') || a.$('[data-act=open]')); a.click(a.$('[data-act=info]'));
-  const m = T(a.$('#cbox')); assert.match(m, /Space Mountain/); assert.match(m, /casi a oscuras/); assert.match(m, /Altura mínima\s*112 cm/); assert.match(m, /Multi Pass · Tier 1/);
+  const m = T(a.$('#cbox')); assert.match(m, /Space Mountain/); assert.match(m, /Montaña rusa a oscuras/); assert.match(m, /Caídas grandes/); assert.match(m, /Ver la ficha oficial/); assert.ok(a.$('#cbox a[href="https://disneyworld.disney.go.com/attractions/magic-kingdom/space-mountain/"]')); assert.match(m, /Altura mínima\s*112 cm/); assert.match(m, /Multi Pass · Tier 1/);
   a.click(a.$('[data-act=mclose]')); assert.deepEqual(a.errs, []);
 });
 await prueba('el día de hoy dice «Hoy» y la app abre siempre en ese día', async () => {
