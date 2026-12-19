@@ -154,6 +154,11 @@ function alertsHtml(day){
   llWins(day).forEach(function(w){
     if(w.r.id===dup&&w.st!=='late')return;
     var go=LOC[w.r.id]?'<a href="'+mapsUrl(w.r)+'" target="_blank" rel="noopener">🧭 Ir</a>':'';
+    /* Si está cerrada, no se manda a nadie: se avisa la franja y que espere */
+    if(isDown(w.r)&&(w.st==='open'||(w.st==='soon'&&w.d<=30))){
+      h+='\u0001<div class="al bad"><span>⚠️ <b>'+esc(w.r.name)+'</b> está '+((liveOf(w.r)||{}).status==='DOWN'?'cerrada por falla':'cerrada')+'. Tu Lightning Lane es '+(w.st==='open'?(w.est?'desde las '+w.it.time:'hasta las '+w.endTxt):'a las '+w.it.time)+': no vayas todavía y mirá la app de Disney.</span></div>';
+      return;
+    }
     if(w.st==='open')h+='\u0001<div class="al go"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane está abierta'+(w.est?' desde las '+w.it.time:' · te quedan <b>'+w.d+' min</b> (hasta '+w.endTxt+')')+'</span>'+go+'</div>';
     else if(w.st==='soon'&&w.d<=30)h+='\u0001<div class="al"><span>⚡ <b>'+esc(w.r.name)+'</b>: tu Lightning Lane empieza en <b>'+w.d+' min</b> ('+w.it.time+')</span>'+go+'</div>';
     else if(w.st==='late'&&!w.est&&w.d<=45)h+='\u0001<div class="al bad"><span>⚠️ La franja de <b>'+esc(w.r.name)+'</b> terminó hace '+w.d+' min. Fijate en la app de Disney si todavía te dejan pasar.</span></div>';

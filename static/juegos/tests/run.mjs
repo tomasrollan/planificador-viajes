@@ -258,6 +258,10 @@ await prueba('Lightning Lane abierta pero la atracción con falla: un solo mensa
   assert.doesNotMatch(now, /Andá a/); assert.match(now, /Space Mountain está cerrada por falla ahora/); assert.match(now, /Mientras tanto/); assert.match(now, /Mad Tea Party/);
   assert.equal(a.$$('#alerts .al').filter((e) => /Space Mountain/.test(T(e))).length, 0);
   assert.ok(!a.$('.warn') || !/Space Mountain figura cerrada/.test(T(a.$('.warn'))));
+  b.click(b.$('[data-v=rides]'));
+  const arriba = b.$$('#alerts .al').map(T).join(' | ');
+  assert.match(arriba, /Space Mountain está cerrada por falla\. Tu Lightning Lane es hasta las/); assert.doesNotMatch(arriba, /está abierta/);
+  assert.ok(!b.$$('#alerts .al').some((e) => /Space Mountain/.test(T(e)) && e.querySelector('a')), 'sin botón «Ir»');
   assert.deepEqual(a.errs, []);
 });
 await prueba('avisos de Lightning Lane y regla de Tier 1 solo antes de usar la primera', async () => {
