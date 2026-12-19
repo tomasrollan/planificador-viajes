@@ -173,6 +173,14 @@ await prueba('notificación cuando reabre una atracción que había cerrado por 
     await av.alarm(); assert.equal(envios, 1, 'no repite');
     estado = 'DOWN'; await av.alarm(); estado = 'CLOSED'; await av.alarm(); estado = 'OPERATING'; await av.alarm();
     assert.equal(envios, 1, 'si cerró por el fin del día, al abrir a la mañana no avisa');
+    // Al día siguiente, sin abrir la app: no sigue vigilando lo de ayer ni muestra avisos viejos que no llegaron.
+    estado = 'DOWN'; await av.alarm();
+    const k = [...(await av.state.storage.list({ prefix: 's:' })).keys()][0], s = await av.state.storage.get(k);
+    s.upd -= 26 * 3600e3; s.alerts = [{ park: P, eid: E, name: 'Expedition Everest', th: 60 }]; s.pend = [{ title: 'viejo', t: Date.now() - 3600e3 }]; await av.state.storage.put(k, s);
+    estado = 'OPERATING'; await av.alarm();
+    assert.equal(envios, 1, 'ni reapertura ni fila de un plan de ayer');
+    const d = await av.state.storage.get(k); assert.deepEqual([d.alerts, d.reop], [[], []]);
+    assert.deepEqual(await msgs(), [], 'los pendientes de hace más de 20 minutos no se muestran');
   } finally { globalThis.fetch = real; }
   const r = await pedir(entorno({ AVISOS: { idFromName: (n) => n, get: () => ({ fetch: async (u, o) => new Response(o.body) }) } }), '/api/push/sub', { method: 'POST', body: { endpoint: ep, reop: [{ park: P, eid: E, name: 'X' }, { park: 'malo', eid: E }] } });
   assert.equal((await r.json()).reop.length, 1, 'solo acepta identificadores válidos');

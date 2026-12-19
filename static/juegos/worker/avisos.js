@@ -22,6 +22,10 @@ async function subKey(endpoint) {
 }
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
+// Día de parque en Orlando (cambia a las 3 de la madrugada, por si un parque cierra pasada la medianoche).
+const FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+export function diaParque(ms) { return FMT.format(new Date(ms - 3 * 3600e3)); }
+
 export class Avisos {
   constructor(state, env) { this.state = state; this.env = env; }
   async vapid() {
@@ -50,9 +54,10 @@ export class Avisos {
     const body = await req.json(), id = await subKey(body.endpoint);
     if (path === '/off') { await st.delete(id); return json({ ok: true }); }
     if (path === '/msg') {
-      const s = await st.get(id), msgs = (s && s.pend) || [];
-      if (s && msgs.length) { s.pend = []; await st.put(id, s); }
-      return json({ ok: true, msgs });
+      // Solo lo reciente: si un aviso no llegó a tiempo (celu sin señal), no se muestra horas después junto con otro.
+      const s = await st.get(id), todos = (s && s.pend) || [], msgs = todos.filter((m) => !m.t || Date.now() - m.t < 20 * 60000);
+      if (s && todos.length) { s.pend = []; await st.put(id, s); }
+      return json({ ok: true, msgs: msgs.map(({ t, ...m }) => m) });
     }
     const old = await st.get(id);
     if (!old && (await st.list({ prefix: 's:', limit: 301 })).size > 300) return json({ ok: false, error: 'Demasiadas suscripciones' }, 429);
@@ -100,6 +105,10 @@ export class Avisos {
       for (const [k, s] of subs) {
         const msgs = [];
         let dirty = false;
+        // Lo que se pidió vigilar vale para ese día de parque: al día siguiente se descarta, aunque nadie abra la app.
+        if (diaParque(s.upd) !== diaParque(now) && (s.alerts.length || (s.reop || []).length || Object.keys(s.rst || {}).length)) {
+          s.alerts = []; s.reop = []; s.rst = {}; s.fired = []; dirty = true;
+        }
         const left = [];
         for (const a of s.alerts) {
           const e = live[a.park] && live[a.park][a.eid];
@@ -129,7 +138,7 @@ export class Avisos {
         }
         if (keep.length !== s.evs.length) { s.evs = keep; dirty = true; }
         if (msgs.length) {
-          s.pend = (s.pend || []).concat(msgs).slice(-10); dirty = true;
+          s.pend = (s.pend || []).filter((m) => m.t && now - m.t < 20 * 60000).concat(msgs.map((m) => ({ ...m, t: now }))).slice(-10); dirty = true;
           v = v || (await this.vapid());
           let code = 0;
           try { code = await this.send(s.endpoint, v); } catch {}
