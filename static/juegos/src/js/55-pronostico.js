@@ -35,15 +35,20 @@ function fcServer(pid){
   try{fetch('/api/pron?p='+pid).then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&fcTake(pid,j))renderBody()}).catch(function(){})}catch(e){}
 }
 /* Horario del parque por fecha (apertura y cierre), para planificar desde que abre */
-var SCH=(function(){try{return JSON.parse(localStorage.getItem('pj_sch_v1'))||{}}catch(e){return {}}})();
+var SCH=(function(){try{return JSON.parse(localStorage.getItem('pj_sch_v2'))||{}}catch(e){return {}}})();
 function schLoad(pid){
   if(SCH[pid]&&Date.now()-SCH[pid].t<12*3600e3)return;
-  SCH[pid]={t:Date.now(),d:(SCH[pid]&&SCH[pid].d)||{}};
+  SCH[pid]={t:Date.now(),d:(SCH[pid]&&SCH[pid].d)||{},ev:(SCH[pid]&&SCH[pid].ev)||{}};
   try{fetch('https://api.themeparks.wiki/v1/entity/'+API[pid]+'/schedule').then(function(r){return r.json()}).then(function(j){
-    var d={},hoy=todayOrl();
+    var d={},ev={},hoy=todayOrl(),ayer=new Date(Date.parse(hoy+'T12:00:00Z')-864e5).toISOString().slice(0,10);
     (j.schedule||[]).forEach(function(x){if(x.type==='OPERATING'&&x.date>=hoy&&hhmm(x.openingTime)&&hhmm(x.closingTime))d[x.date]=[hhmm(x.openingTime),hhmm(x.closingTime)]});
+    /* Eventos con entrada aparte (fiestas nocturnas). No cuentan el ingreso temprano ni las horas extra para huéspedes. */
+    (j.schedule||[]).forEach(function(x){
+      if(x.type!=='TICKETED_EVENT'||x.date<ayer||/early entry|extended evening|extra magic/i.test(x.description||'')||!hhmm(x.openingTime)||!hhmm(x.closingTime))return;
+      (ev[x.date]=ev[x.date]||[]).push([hhmm(x.openingTime),hhmm(x.closingTime)]);
+    });
     if(!Object.keys(d).length)return;
-    SCH[pid]={t:Date.now(),d:d};try{localStorage.setItem('pj_sch_v1',JSON.stringify(SCH))}catch(e){}
+    SCH[pid]={t:Date.now(),d:d,ev:ev};try{localStorage.setItem('pj_sch_v2',JSON.stringify(SCH))}catch(e){}
     renderBody();
   }).catch(function(){})}catch(e){}
 }
@@ -151,4 +156,27 @@ function fcSeed(){
     'The Twilight Zone™ Tower of Terror':[25,35,40,50,40,45,30,40,40,40,40,40],
     'Alien Swirling Saucers':[30,40,45,40,40,40,30,35,40,25,15,10]};
   try{fcTake('hs',{d:'2026-12-16',e:Object.keys(D).map(function(n){return {n:n,f:D[n].map(function(w,i){return [H[i],w]})}})})}catch(e){}
+}
+/* ===== Eventos especiales con entrada aparte ===== */
+function evOf(day,pid){var s=SCH[pid];return (s&&s.ev&&day.date&&s.ev[day.date])||(s&&s.ev&&!day.date&&s.ev[todayOrl()])||[]}
+/* Un evento que termina pasada la medianoche: hasta que termina, ese día sigue contando como «hoy» */
+function evLate(day){
+  if(!day.date)return false;
+  var t=todayOrl(),sig=new Date(Date.parse(day.date+'T12:00:00Z')+864e5).toISOString().slice(0,10);
+  if(sig!==t)return false;
+  var n=nowMin(),ok=false;
+  dps(day).forEach(function(pid){evOf(day,pid).forEach(function(e){var o=toMin(e[0]),c=toMin(e[1]);if(o!==null&&c!==null&&c<o&&n<c)ok=true})});
+  return ok;
+}
+function evBar(day){
+  var h='';
+  dps(day).forEach(function(pid){
+    var s=schOf(day,pid);
+    evOf(day,pid).forEach(function(e){
+      h+='<div class="pnote" style="background:#fff6dc;color:#5c4300"><b>🎟️ Evento especial en '+esc(PK[pid].name)+' · '+e[0]+' a '+e[1]+'</b><br>'+
+        (s?'El parque cierra para el público general a las '+s[1]+'. ':'')+
+        'Para quedarse al evento hace falta una <b>entrada aparte</b>, que se compra por separado: la entrada común del día no alcanza. Durante el evento normalmente no hay Lightning Lane y no todas las atracciones abren.</div>';
+    });
+  });
+  return h;
 }

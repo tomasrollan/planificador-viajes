@@ -1,5 +1,5 @@
 function renderRides(day){
-  var p=PK[day.park],q=U.q.trim(),h=ridesProg(day)+(isFut(day)?planBar(day,p.id):planBar(day,p.id)+liveBar(p.id));
+  var p=PK[day.park],q=U.q.trim(),h=ridesProg(day)+evBar(day)+(isFut(day)?planBar(day,p.id):planBar(day,p.id)+liveBar(p.id));
   if(p.notes.length)h+='<details class="pnote"><summary>ℹ️ Cierres y obras en este parque ('+p.notes.length+')</summary>'+p.notes.map(function(n){return '<p>• '+esc(n)+'</p>'}).join('')+'</details>';
   h+=showsHtml(day);
   if(U.sort==='rec'){
@@ -125,7 +125,7 @@ function renderPlan(day){
   var pend=L.filter(function(x){return !dn(day,x.r.id)}),dne=L.filter(function(x){return dn(day,x.r.id)});
   return top+'<div class="ch" style="margin:2px 2px 6px"><h2 class="h2">Tu plan</h2><button class="lnk" data-act="sala" style="margin:0">'+(SY?'👥 En vivo · '+SY.code:'↗ Compartir')+'</button></div><p class="fine" style="margin:0 2px 8px">Por orden de hora (hora de Orlando). Tocá <b>✓</b> cuando la hagas, o la tarjeta para cambiar la hora, el Lightning Lane o quitarla.'+(!POS&&Object.keys(LOC).length?' <button class="lnk" data-act="near" style="margin:0;min-height:36px">📍 Ver distancias</button>':'')+'</p>'+
   (w.length?'<div class="warn"><b>Ojo con esto</b><ul>'+w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
-  showsPlan(day,false)+fcCard(day)+
+  evBar(day)+showsPlan(day,false)+fcCard(day)+
   '<div>'+(function(){
     var ord=dps(day);if(ord.length<2)return pend.map(planCard).join('');
     var timed=pend.filter(function(x){return x.it.time}),un=pend.filter(function(x){return !x.it.time}).sort(function(a,b){return ord.indexOf(a.r.park)-ord.indexOf(b.r.park)}),out='',last=null,sec='';

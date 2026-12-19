@@ -36,7 +36,7 @@ function toMin(t){return /^\d\d:\d\d$/.test(t||'')?(+t.slice(0,2))*60+(+t.slice(
 function mm2t(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),r=m%60;return (h<10?'0':'')+h+':'+(r<10?'0':'')+r}
 function nowMin(){return toMin(nowOrl())}
 function todayOrl(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).slice(0,10)}catch(e){return ''}}
-function isToday(day){return !day.date||day.date===todayOrl()}
+function isToday(day){return !day.date||day.date===todayOrl()||evLate(day)}
 function isFav(day,id){return !!(day.fav&&day.fav[id])}
 function favStats(day,all){var t=0,dd=0;Object.keys(day.fav||{}).forEach(function(id){if(RIDES[id]&&(all?dps(day).indexOf(RIDES[id].park)>=0:RIDES[id].park===day.park)){t++;if(dn(day,id))dd++}});return {t:t,d:dd}}
 function walkMin(m){return Math.max(1,Math.round(m*1.25/75))}

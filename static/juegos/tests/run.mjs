@@ -71,7 +71,7 @@ function abrir(ls = {}, { env = null, leer = null, hash = '', sesion = null, coo
           { name: 'Space Mountain', entityType: 'ATTRACTION', location: { latitude: 28.4188, longitude: -81.5782 } },
           { name: 'Happily Ever After', entityType: 'SHOW', location: { latitude: 28.41955, longitude: -81.5801 } },
           { name: 'Haunted Mansion', entityType: 'SHOW', location: { latitude: 28.4208, longitude: -81.5829 } }] }) });
-        if (u.includes('/schedule') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ schedule: [{ date: MAN, type: 'OPERATING', openingTime: MAN + 'T08:00:00-05:00', closingTime: MAN + 'T22:00:00-05:00' }, { date: MAN, type: 'TICKETED_EVENT', openingTime: MAN + 'T07:30:00-05:00', closingTime: MAN + 'T08:00:00-05:00' }] }) });
+        if (u.includes('/schedule') && u.includes('75ea578a')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ schedule: [{ date: MAN, type: 'OPERATING', openingTime: MAN + 'T08:00:00-05:00', closingTime: MAN + 'T22:00:00-05:00' }, { date: MAN, type: 'TICKETED_EVENT', description: 'Early Entry', openingTime: MAN + 'T07:30:00-05:00', closingTime: MAN + 'T08:00:00-05:00' }, { date: MAN, type: 'TICKETED_EVENT', description: 'Special Ticketed Event', openingTime: MAN + 'T19:30:00-05:00', closingTime: MAN + 'T00:30:00-05:00' }] }) });
         if (u.includes('themeparks')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ liveData: [], children: [] }) });
         return Promise.reject(new Error('sin red'));
       };
@@ -328,7 +328,10 @@ await prueba('pronóstico por hora: sirve de referencia para mañana y acomoda l
   assert.ok(!a.$('[data-act=fcauto]'));
   assert.match(T(a.$('#body')), /~10 min de fila a esa hora/); assert.match(T(a.$('#body')), /~35 min/); assert.match(T(a.$('#body')), /pronóstico por hora/);
   a.click(a.$('[data-v=rides]'));
-  assert.match(T(a.$('.pnote')), /Planificando el .*abre 08:00 y cierra 22:00.*La traen 2 atracciones/);
+  const notas = a.$$('.pnote').map(T).join(' | ');
+  assert.match(notas, /Planificando el .*abre 08:00 y cierra 22:00.*La traen 2 atracciones/);
+  assert.match(notas, /Evento especial en Magic Kingdom · 19:30 a 00:30.*cierra para el público general a las 22:00.*entrada aparte/);
+  assert.equal(a.$$('.pnote').filter((e) => /Evento especial/.test(T(e))).length, 1, 'el ingreso temprano no cuenta como evento');
   const fila = a.$$('.ride').find((e) => /Mad Tea Party/.test(T(e)));
   assert.equal(fila.querySelectorAll('.fcm i').length, 5); assert.doesNotMatch(T(fila), /Fila 5 min/, 'no muestra la espera de ahora en otro día');
   assert.match(T(fila), /Menos fila 8 h · ~10 min/);

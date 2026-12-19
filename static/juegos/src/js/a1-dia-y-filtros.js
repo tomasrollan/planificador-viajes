@@ -1,6 +1,6 @@
-function dayLabel(d,i){return dps(d).map(function(k){return PK[k].emoji}).join('')+' '+(d.date?(d.date===todayOrl()?'Hoy':fmtDate(d.date)):'Día '+(i+1))}
+function dayLabel(d,i){return dps(d).map(function(k){return PK[k].emoji}).join('')+' '+(d.date?(d.date===todayOrl()||evLate(d)?'Hoy':fmtDate(d.date)):'Día '+(i+1))}
 /* Al abrir la app (o al refrescar) se arranca siempre en el día de hoy, si está cargado */
-function goToday(){var t=todayOrl(),d=S.days.filter(function(x){return x.date===t})[0];if(d&&S.cur!==d.id){S.cur=d.id;return true}return false}
+function goToday(){var t=todayOrl(),d=S.days.filter(function(x){return x.date===t})[0]||S.days.filter(function(x){return evLate(x)})[0];if(d&&S.cur!==d.id){S.cur=d.id;return true}return false}
 /* La barra de días se rearma entera cada vez: sin esto volvía siempre al primer día del viaje.
    Se centra el día elegido cuando cambia (o al abrir); si no cambió, se respeta donde la dejó la persona. */
 var DAYBAR_LAST=null;
