@@ -1869,12 +1869,22 @@ function rideRow(r,day,showLand){
 function dayLabel(d,i){return dps(d).map(function(k){return PK[k].emoji}).join('')+' '+(d.date?(d.date===todayOrl()?'Hoy':fmtDate(d.date)):'Día '+(i+1))}
 /* Al abrir la app (o al refrescar) se arranca siempre en el día de hoy, si está cargado */
 function goToday(){var t=todayOrl(),d=S.days.filter(function(x){return x.date===t})[0];if(d&&S.cur!==d.id){S.cur=d.id;return true}return false}
+/* La barra de días se rearma entera cada vez: sin esto volvía siempre al primer día del viaje.
+   Se centra el día elegido cuando cambia (o al abrir); si no cambió, se respeta donde la dejó la persona. */
+var DAYBAR_LAST=null;
 function renderDaybar(){
+  var bar=document.getElementById('daybar'),prev=bar.scrollLeft;
   var h=S.days.map(function(d,i){
     var on=d.id===S.cur;
     return '<button class="chip'+(on?' on':'')+'" role="tab" aria-selected="'+on+'" data-act="day" data-day="'+d.id+'"'+(on?' aria-label="'+esc(dps(d).map(function(k){return PK[k].name}).join(' y ')+(d.date?' '+fmtDate(d.date):''))+': cambiar parques o fecha"':'')+'>'+dayLabel(d,i)+(on?' <span aria-hidden="true">✎</span>':'')+'</button>';
   }).join('');
-  document.getElementById('daybar').innerHTML=h+'<button class="chip add" data-act="addday">+ Día</button>';
+  bar.innerHTML=h+'<button class="chip add" data-act="addday">+ Día</button>';
+  if(DAYBAR_LAST===S.cur){bar.scrollLeft=prev;return}
+  var act=bar.querySelector('.chip.on');
+  if(!act||!bar.clientWidth)return; /* barra oculta (ej. arranque guiado): se reintenta en el próximo render */
+  DAYBAR_LAST=S.cur;
+  var x=act.getBoundingClientRect().left-bar.getBoundingClientRect().left+bar.scrollLeft;
+  bar.scrollLeft=Math.max(0,x-(bar.clientWidth-act.offsetWidth)/2);
 }
 function dayModal(){
   var d=cur();U.modal='day';

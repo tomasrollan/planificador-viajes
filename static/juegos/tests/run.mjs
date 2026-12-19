@@ -403,6 +403,19 @@ await prueba('al refrescar se vuelve a la misma pantalla, orden y filtros', asyn
   const c = await abrir(dia({}));
   assert.match(T(c.$('.ntab.on')), /Mi plan/, 'sin refresco previo arranca en Mi plan');
 });
+await prueba('la barra de días se centra en el día elegido y no vuelve al primero al refrescar', async () => {
+  const dias = [0, 1, 2, 3, 4].map((i) => ({ id: 'd' + i, park: 'mk', date: new Date(Date.parse(HOY + 'T12:00:00Z') + (i - 3) * 864e5).toISOString().slice(0, 10), items: {} }));
+  const a = await abrir({ pj_ob_v1: '1', pj_disney_v1: { days: dias, cur: 'd0' } });
+  const bar = a.$('#daybar'), P = a.w.HTMLElement.prototype; // jsdom no calcula layout: se simula (barra de 300 px, botones de 100 px cada 110)
+  Object.defineProperty(bar, 'clientWidth', { value: 300, configurable: true });
+  Object.defineProperty(P, 'offsetWidth', { value: 100, configurable: true });
+  const izq = (el) => { const i = [...bar.children].indexOf(el); return { left: i * 110 - bar.scrollLeft, right: 0, top: 0, bottom: 0, width: 100, height: 44 }; };
+  P.getBoundingClientRect = function () { return this === bar ? { left: 0, right: 300, top: 0, bottom: 44, width: 300, height: 44 } : izq(this); };
+  a.click(a.$('[data-day=d4]'));
+  assert.equal(a.$('[data-act=day].on').dataset.day, 'd4'); assert.equal(bar.scrollLeft, 340, 'el día elegido queda en el medio');
+  bar.scrollLeft = 77; a.ver(); assert.equal(bar.scrollLeft, 77, 'si el día no cambió, se respeta dónde dejó la barra');
+  a.click(a.$('[data-day=d2]')); assert.equal(bar.scrollLeft, 120); assert.deepEqual(a.errs, []);
+});
 await prueba('compartir: mensaje para WhatsApp con el plan', async () => {
   const a = await abrir(dia({ 'mk__space-mountain': { time: '12:25', end: '13:25', ll: true } }));
   a.click(a.$('#syb')); a.click(a.$('[data-act=copy]')); await wait(40);
