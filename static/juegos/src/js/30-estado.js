@@ -53,7 +53,7 @@ function uiSave(){try{
 window.addEventListener('pagehide',uiSave);
 document.addEventListener('visibilitychange',function(){if(document.hidden)uiSave()});
 /* Guardado en 3 lugares: localStorage, copia espejo (IndexedDB) y pedido de almacenamiento permanente */
-function idbOpen(cb){try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
+function idbOpen(cb){if(DEMO)return cb(null);try{var r=indexedDB.open('pj_juegos',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function idbPut(v){idbOpen(function(db){if(!db)return;try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'plan');tx.oncomplete=function(){db.close()}}catch(e){}})}
 function idbGet(cb){idbOpen(function(db){if(!db)return cb(null);try{var q=db.transaction('kv','readonly').objectStore('kv').get('plan');q.onsuccess=function(){db.close();cb(q.result||null)};q.onerror=function(){cb(null)}}catch(e){cb(null)}})}
 function save(){
@@ -62,6 +62,7 @@ function save(){
   idbPut(j);
   if(typeof syQueue==='function')syQueue();
   if(typeof pushSync==='function')pushSync();
+  if(DEMO)demoSaved();
 }
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 function saveIfAny(){if(hasItems(S))save()}

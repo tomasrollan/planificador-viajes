@@ -429,5 +429,28 @@ await prueba('compartir: mensaje para WhatsApp con el plan', async () => {
   assert.match(a.w.__clip.at(-1), /Magic Kingdom/); assert.match(a.w.__clip.at(-1), /12:25–13:25 · Space Mountain/);
 });
 
+await prueba('demo: guía y arranque desde cero, captura de ejemplo, y no toca lo guardado ni usa el servidor', async () => {
+  const a = await abrir(dia({ 'mk__haunted-mansion': { time: '10:00', ll: false } }), { hash: '?demo' });
+  const foto = () => JSON.stringify(Object.keys(a.w.localStorage).sort().map((k) => [k, a.w.localStorage.getItem(k)]));
+  const antes = foto(), pedidos = [], f = a.w.fetch;
+  assert.match(antes, /haunted-mansion/);
+  a.w.fetch = (u, o) => { pedidos.push(String(u)); return f(u, o); };
+  assert.match(T(a.$('#cbox')), /Cómo funciona · 1 de 8/); assert.match(T(a.$('#clock')), /10:4\d/);
+  for (let i = 0; i < 7; i++) a.click(a.$('#cbox .btn:not(.ghost)'));
+  a.click(a.$('[data-act=guiafin]')); assert.match(T(a.$('#cbox')), /Paso 1 de 4/);
+  a.click(a.$('[data-act=obpark][data-park=mk]')); a.click(a.$('[data-act=obdate]'));
+  if (a.$('[data-act=obnogeo]')) a.click(a.$('[data-act=obnogeo]'));
+  a.click(a.$('[data-act=obcap]')); await wait(1900);
+  assert.match(T(a.$('#cbox')), /Space Mountain/); a.click(a.$('[data-act=capok]')); await wait(300);
+  assert.equal(a.$$('.pc').length, 3); assert.match(T(a.$('#alerts')), /hasta tu Lightning Lane de Space Mountain/);
+  a.click(a.$('#syb')); a.click(a.$('[data-act=sala2]')); a.click(a.$('[data-act=synew]')); await wait(400);
+  assert.match(T(a.$('#cbox')), /DEM2QX/);
+  assert.equal(foto(), antes); assert.equal(a.w.document.cookie, '');
+  assert.deepEqual(pedidos.filter((u) => u.includes('/api/')), []); assert.deepEqual(a.errs, []);
+});
+await prueba('sin ?demo no aparece nada de la demo', async () => {
+  const a = await abrir({}); assert.equal(a.$('.demob'), null); assert.match(T(a.$('#cbox')), /Paso 1 de 4/);
+});
+
 console.log(`\n${ok} pruebas bien` + (fallas.length ? `, ${fallas.length} con problemas: ${fallas.join(' | ')}` : ''));
 process.exit(fallas.length ? 1 : 0);

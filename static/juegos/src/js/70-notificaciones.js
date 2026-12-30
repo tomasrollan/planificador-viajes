@@ -1,11 +1,11 @@
 /* ---- Notificaciones al celu (Web Push) ---- */
 var PUSH=false,PUSHLAST='',PUSHTM=null,PUSHASK=false;
 try{PUSH=localStorage.getItem('pj_push_v1')==='1';PUSHASK=localStorage.getItem('pj_pushask_v1')==='1'}catch(e){}
-function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:'}
+function pushSupported(){return !DEMO&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:'}
 function isIos(){return /iPhone|iPad|iPod/.test(navigator.userAgent)}
 function b64bytes(b){b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';var r=atob(b),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
 function swReady(){return Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('sw'))},8000)})])}
-function pushNoTxt(){return isIos()?'En iPhone las notificaciones funcionan solo si agregás la app a la pantalla de inicio (botón Compartir → «Agregar a inicio») y la abrís desde ese ícono.':'Este navegador no permite notificaciones. Probá con Chrome.'}
+function pushNoTxt(){return DEMO?'En la app real también podés activar las notificaciones, para que te llegue al celu con la app cerrada.':isIos()?'En iPhone las notificaciones funcionan solo si agregás la app a la pantalla de inicio (botón Compartir → «Agregar a inicio») y la abrís desde ese ícono.':'Este navegador no permite notificaciones. Probá con Chrome.'}
 function pushOn(){
   if(!pushSupported()){toast(pushNoTxt());return}
   var perm;try{perm=Notification.requestPermission()}catch(e){perm=Promise.reject(e)}

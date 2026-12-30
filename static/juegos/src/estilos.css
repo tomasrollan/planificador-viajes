@@ -253,3 +253,13 @@ details.info li{margin:4px 0}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:30;padding:16px}
 .mbox{background:var(--card);border-radius:16px;padding:16px;width:min(560px,100%)}
 .mbox textarea{width:100%;height:240px;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.demob{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--pri2);color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+.demob span{flex:1 1 100%}
+.demob button,.demob a{flex:1 0 auto;justify-content:center;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
+.demob button:first-of-type{background:#fff;color:var(--pri2);border-color:#fff}
+.guia .gic{width:64px;height:64px;border-radius:18px;background:var(--soft);color:var(--pri);display:grid;place-items:center;font-size:32px;margin-bottom:12px}
+.guia h2{font-size:20px;line-height:1.2;margin:2px 0 8px}
+.guia ul{margin:0;padding-left:20px}.guia li{margin:8px 0}
+.gnota{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+.gpts{display:flex;gap:6px;justify-content:center;margin-top:16px}
+.gpts i{width:8px;height:8px;border-radius:50%;background:var(--line)}.gpts i.on{background:var(--pri)}

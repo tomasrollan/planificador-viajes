@@ -75,6 +75,7 @@ function byNear(a,b){
   if(da!==db)return da-db;return a.name<b.name?-1:1;
 }
 function geoStart(){
+  if(DEMO){setTimeout(demoPos,600);return}
   if(WID!=null||!navigator.geolocation)return;
   try{WID=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:20000,timeout:25000})}catch(e){onPosErr(e)}
 }
@@ -127,7 +128,7 @@ function liveBar(pid){
   if(!L)return '<div class="lbar"><span>⏱ Cargando esperas en vivo…</span></div>';
   if(L.err&&!L.data)return '<div class="lbar err"><span>No pude traer las esperas (sin internet o el servicio no responde).</span><button data-act="reload">Reintentar</button></div>';
   var m=Math.round((Date.now()-L.ts)/60000);
-  return '<div class="lbar"><span>⏱ Esperas en vivo · '+(m<1?'recién actualizado':'hace '+m+' min')+(L.err?' · no pude refrescar':'')+'</span><button data-act="reload">Actualizar</button></div>';
+  return '<div class="lbar"><span>⏱ '+(DEMO?'Esperas de ejemplo':'Esperas en vivo')+' · '+(m<1?'recién actualizado':'hace '+m+' min')+(L.err?' · no pude refrescar':'')+'</span><button data-act="reload">Actualizar</button></div>';
 }
 function applyImg(id,url){
   IMG[id]=url;

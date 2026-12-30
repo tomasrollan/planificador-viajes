@@ -95,6 +95,8 @@ function capAnalyzeAll(results){
   });
   return {groups:out,ign:ign,total:total,n:results.length,errs:[]};
 }
+/* Abre el selector de fotos; en la demo usa una captura de ejemplo */
+function capPick(app){CAPAPP=app;if(DEMO){demoCap(app);CAPAPP=false;return}var f=document.getElementById('capfile');f.value='';f.click()}
 function capClose(){clearInterval(CAPTMR);CAPT0=0;CAPTOK++;CAP=null;CAPRES=[];CAPOFF={};CAPAPP=false;document.getElementById('cmodal').hidden=true}
 function capShow(html){document.getElementById('cbox').innerHTML=html;document.getElementById('cmodal').hidden=false}
 function capErr(msg,det,keep){
@@ -103,7 +105,7 @@ function capErr(msg,det,keep){
 var CAPT0=0,CAPTMR=null;
 function capLoading(done,n){
   if(!CAPT0)CAPT0=Date.now();
-  capShow('<h2>Leyendo '+(n>1?n+' capturas':'tu captura')+'…</h2><p class="fine" style="font-size:14px">⏱ <b id="capsec">'+Math.round((Date.now()-CAPT0)/1000)+'</b> s'+(n>1?' · van '+done+' de '+n:'')+'</p><p class="fine">La foto se manda a Cloudflare solo para leerla y no se guarda.</p><div class="acts"><button class="btn ghost" data-act="capno">Cancelar</button></div>');
+  capShow('<h2>Leyendo '+(n>1?n+' capturas':'tu captura')+'…</h2><p class="fine" style="font-size:14px">⏱ <b id="capsec">'+Math.round((Date.now()-CAPT0)/1000)+'</b> s'+(n>1?' · van '+done+' de '+n:'')+'</p><p class="fine">'+(DEMO?'Es una captura de ejemplo.':'La foto se manda a Cloudflare solo para leerla y no se guarda.')+'</p><div class="acts"><button class="btn ghost" data-act="capno">Cancelar</button></div>');
   clearInterval(CAPTMR);
   CAPTMR=setInterval(function(){var e=document.getElementById('capsec');if(!e){clearInterval(CAPTMR);return}e.textContent=Math.round((Date.now()-CAPT0)/1000)},1000);
 }

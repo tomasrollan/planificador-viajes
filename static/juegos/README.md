@@ -56,6 +56,13 @@ de la app de Disney (data URL, máx. ~1,8 MB), la lee con Workers AI y devuelve 
 - Solo acepta puntos dentro de la zona de Walt Disney World, redondea el origen a unos 50 m y guarda cada respuesta 2 minutos. Si el servicio no responde, la app vuelve a la línea recta.
 - A los minutos se les suma un 20 % por la gente. Para producción con muchos usuarios habría que contratar un servicio de rutas propio.
 
+## Versión demo (`/?demo`)
+
+- Link para mostrar la app: siempre arranca como la primera vez, con la guía «Cómo funciona», los 4 pasos de inicio y un menú para abrir cada ventana.
+- Esperas, horarios, ubicación, lectura de capturas y plan compartido son de ejemplo. Siempre arranca a las 10:40 de Orlando.
+- No lee ni escribe lo guardado en el celu y no llama a `/api/*`. Solo salen a internet las ubicaciones de las atracciones y las fotos.
+- Está en `src/js/00-demo.js`: tapa `localStorage`, `sessionStorage`, `Date` y `fetch` dentro de la app cuando la dirección trae `?demo`.
+
 ## Cómo está organizado el código
 
 - `src/index.html` es la plantilla; `src/estilos.css`, los estilos; `src/js/*.js`, los módulos de la app en orden (datos del parque, esperas y fotos, ubicación, estado y guardado, hechas, «¿qué hago ahora?» y avisos, plan en vivo, notificaciones, varios parques, texto del plan, filas, día y filtros, arranque, pantallas, eventos, capturas, inicio).

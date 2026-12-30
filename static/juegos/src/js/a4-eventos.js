@@ -107,7 +107,7 @@ document.addEventListener('click',function(e){
   else if(a==='sala2'){salaModal()}
   else if(a==='obpark'){d.park=el.dataset.park;d.parks=[d.park];save();renderAll();liveIfStale();obStep(2)}
   else if(a==='obdate'){var od=el.dataset.d||((document.getElementById('obd')||{}).value||'');if(!/^\d{4}-\d\d-\d\d$/.test(od)){toast('Elegí una fecha');return}d.date=od;save();renderAll();obStep(navigator.geolocation&&!GEO?3:4)}
-  else if(a==='obcap'){obEnd();mHide();CAPAPP=false;var oc=document.getElementById('capfile');oc.value='';oc.click()}
+  else if(a==='obcap'){obEnd();mHide();capPick(false)}
   else if(a==='obrides'){obEnd();mHide();U.view='rides';renderControls();renderTabs();renderBody()}
   else if(a==='obskip'){obEnd();mHide()}
   else if(a==='near'){nearToggle(false)}
@@ -115,9 +115,9 @@ document.addEventListener('click',function(e){
   else if(a==='undone'){markDone(d,el.dataset.id,-1)}
   else if(a==='sugadd'){var sid=el.dataset.id;if(RIDES[sid]&&!d.items[sid]){d.items[sid]={time:'',ll:false};save();renderBody();renderTabs();renderDaybar();var bc2=document.querySelector('.ntab .cnt');if(bc2)bc2.classList.add('bump');toast('Agregada a «Mi plan» ✔')}}
   else if(a==='cap'&&!CAPSEEN){
-    capShow('<h2>📷 Cargar tus reservas</h2><ol style="padding-left:20px;margin:8px 0"><li>En la app de Disney abrí <b>«Mis planes»</b> y sacá una captura de pantalla (o varias, si no entran todas).</li><li>Subilas acá: leo las atracciones y los horarios de Lightning Lane y los sumo a tu plan.</li></ol><p class="fine">No se borra nada de lo que ya tenés. Los restaurantes no se cargan. Si una atracción ya estaba con otro horario, te pregunto antes de cambiarla.</p><div class="acts"><button class="btn" data-act="capgo">Elegir capturas</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>');
+    capShow('<h2>📷 Cargar tus reservas</h2><ol style="padding-left:20px;margin:8px 0"><li>En la app de Disney abrí <b>«Mis planes»</b> y sacá una captura de pantalla (o varias, si no entran todas).</li><li>Subilas acá: leo las atracciones y los horarios de Lightning Lane y los sumo a tu plan.</li></ol><p class="fine">No se borra nada de lo que ya tenés. Los restaurantes no se cargan. Si una atracción ya estaba con otro horario, te pregunto antes de cambiarla.</p><div class="acts"><button class="btn" data-act="capgo">'+(DEMO?'Usar la captura de ejemplo':'Elegir capturas')+'</button><button class="btn ghost" data-act="mclose">Ahora no</button></div>');
   }
-  else if(a==='cap'||a==='capmore'){CAPAPP=(a==='capmore');var cf=document.getElementById('capfile');cf.value='';cf.click()}
+  else if(a==='cap'||a==='capmore'){capPick(a==='capmore')}
   else if(a==='capok'){capApply()}
   else if(a==='capno'){capClose()}
   else if(a==='sort'){var sk=el.getAttribute('data-k')||'wait';U.sort=(sk==='zone'||U.sort===sk)?'zone':sk;renderControls();renderBody()}
@@ -148,17 +148,24 @@ document.addEventListener('click',function(e){
   else if(a==='xtog'){d.xs=d.xs||{};var xk=el.dataset.k;if(d.xs[xk])delete d.xs[xk];else{d.xs[xk]={n:el.dataset.n,t:el.dataset.t};if(/^\d\d:\d\d$/.test(el.dataset.e||''))d.xs[xk].e=el.dataset.e}save();renderBody()}
   else if(a==='xdone'){var xd=d.xs&&d.xs[el.dataset.k];if(xd){if(xd.d)delete xd.d;else{xd.d=1;magia(el,'🎆')}save();renderBody();toast(xd.d?'✅ Visto: '+xd.n:'Desmarcado')}}
   else if(a==='xrm'){if(d.xs)delete d.xs[el.dataset.k];save();renderBody()}
-  else if(a==='resumen'){var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
+  else if(a==='resumen'||a==='demoresu'){if(a==='demoresu')mHide();var rs=resumen(d);if(!rs){toast('Todavía no marcaste ninguna como hecha');return}if(navigator.share)shareText(rs);else copyText(rs,'Resumen copiado. Pegalo en WhatsApp ✔')}
   else if(a==='pushon'){pushOn()}
   else if(a==='pushoff'){pushOff()}
   else if(a==='pushno'){PUSHASK=true;try{localStorage.setItem('pj_pushask_v1','1')}catch(e){}renderAlerts()}
-  else if(a==='capgo'){mHide();CAPAPP=false;var cg=document.getElementById('capfile');cg.value='';cg.click()}
+  else if(a==='capgo'){mHide();capPick(false)}
   else if(a==='sala'){shareSheet()}
   else if(a==='synew'){syCreate()}
   else if(a==='syjoin'){syJoin((document.getElementById('syin')||{}).value)}
   else if(a==='syjoinok'){var jc=SYS.pendJoin;SYS.pendJoin='';mHide();syJoin(jc)}
   else if(a==='sycopy'){if(SY)copyText(syInvite(),'Invitación copiada. Pegala en WhatsApp ✔')}
   else if(a==='syleave'){syLeave()}
+  else if(a==='guia'){guia(Math.max(0,Math.min(GUIA.length-1,+el.dataset.n||0)))}
+  else if(a==='guiafin'){if(OB)mHide();else obStep(1)}
+  else if(a==='demomenu'){demoMenu()}
+  else if(a==='demoob'){obStep(1)}
+  else if(a==='demodia'){dayModal()}
+  else if(a==='demores'){capPick(false)}
+  else if(a==='demoreset'){location.reload()}
   else if(a==='hintok'){try{localStorage.setItem(HK,'1')}catch(e){}renderHint()}
 });
 document.addEventListener('change',function(e){

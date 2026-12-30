@@ -25,7 +25,7 @@ try{if(localStorage.getItem('pj_geo_v1')==='1'&&navigator.geolocation){GEO=true;
 goToday();renderAll();renderSy();syInstall();if(SY)syncNow();pushSync();
 if(UIY>0){setTimeout(function(){window.scrollTo(0,UIY)},60);setTimeout(function(){window.scrollTo(0,UIY);UIY=0},700)}
 if(S.days.some(dayHas)||SY||AUTOJ)obEnd();
-else if(!OB&&document.getElementById('cmodal').hidden&&document.getElementById('imodal').hidden)obStep(1);
+else if(!OB&&document.getElementById('cmodal').hidden&&document.getElementById('imodal').hidden){if(DEMO)guia(0);else obStep(1)}
 /* si el navegador perdió lo guardado, se recupera de la copia espejo */
 if(!hasItems(S)){idbGet(function(v){
   var o=null;try{o=fixState(JSON.parse(v))}catch(e){}
@@ -36,7 +36,7 @@ loadLocs();
 setInterval(function(){if(!document.hidden)liveIfStale(110000)},120000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)liveIfStale()});
 loadImages();
-if('serviceWorker' in navigator&&location.protocol==='https:'){try{
+if(!DEMO&&'serviceWorker' in navigator&&location.protocol==='https:'){try{
   var hadSW=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(function(){});
   navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW){U.upd=true;renderAlerts()}hadSW=true});

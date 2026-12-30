@@ -5,8 +5,8 @@ if(!(SY&&SYRE.test(SY.code||'')&&Array.isArray(SY.base)))SY=null;
 var SYS={busy:false,again:false,err:0,last:0,tm:null,dirty:false,applying:false,pendJoin:''};
 function syStore(){try{if(SY)localStorage.setItem(SK,JSON.stringify(SY));else localStorage.removeItem(SK)}catch(e){}syCookie()}
 /* Cookie con el código: en iPhone, al agregar la app a inicio se copian las cookies de Safari (no lo demás guardado) */
-function syCookie(){try{document.cookie='pj_s='+(SY?SY.code:'')+';path=/;max-age='+(SY?31536000:0)+';samesite=lax'+(location.protocol==='https:'?';secure':'')}catch(e){}}
-function syCookieCode(){try{return (document.cookie.match(/(?:^|;\s*)pj_s=([A-Z0-9]{6})(?:;|$)/)||[])[1]||''}catch(e){return ''}}
+function syCookie(){if(DEMO)return;try{document.cookie='pj_s='+(SY?SY.code:'')+';path=/;max-age='+(SY?31536000:0)+';samesite=lax'+(location.protocol==='https:'?';secure':'')}catch(e){}}
+function syCookieCode(){if(DEMO)return '';try{return (document.cookie.match(/(?:^|;\s*)pj_s=([A-Z0-9]{6})(?:;|$)/)||[])[1]||''}catch(e){return ''}}
 function cl(o){return JSON.parse(JSON.stringify(o))}
 function canon(o){
   if(Array.isArray(o))return '['+o.map(canon).join(',')+']';
@@ -123,7 +123,7 @@ function renderSy(){
   b.innerHTML=SY?(SYS.err>1?'👥 Sin conexión':'👥 En vivo'+(no?' · '+(no+1):'')):'↗ Compartir';
   b.setAttribute('aria-label',SY?'Plan compartido en vivo, código '+SY.code:'Compartir el plan en vivo');
 }
-function syLink(){return location.origin+location.pathname+'#s='+SY.code}
+function syLink(){return location.origin+location.pathname+(DEMO?'?demo':'')+'#s='+SY.code}
 function syInvite(){return '👥 Sumate a nuestro plan de Disney en vivo: lo vemos y lo editamos los dos.\n'+syLink()+'\n(Código: '+SY.code+')'}
 function salaModal(msg){
   var h;
@@ -136,7 +136,7 @@ function salaModal(msg){
     '<div class="row2" style="margin-top:0"><label style="flex:1">Tu nombre <input type="text" id="synom" maxlength="20" value="'+esc(NOM)+'" placeholder="Para que sepan quién sos" style="flex:1;min-width:0"></label></div>'+
     '<div class="acts"><a class="btn wa" href="'+waUrl(syInvite())+'" target="_blank" rel="noopener">Invitar por WhatsApp</a><button class="btn ghost" data-act="sycopy">Copiar invitación</button></div>'+
     '<p class="fine">Se puede sumar más de una persona: pasales la misma invitación a todos.</p>'+
-    '<p class="fine">Quien tenga el código puede ver y cambiar el plan. Se guarda en Cloudflare y se borra solo a los 60 días sin uso. La altura y tu ubicación no se comparten.</p>'+
+    ''+(DEMO?'<p class="fine"><b>En la demo el plan compartido es simulado:</b> no sale de esta pantalla. La invitación abre otra demo.</p>':'')+'<p class="fine">Quien tenga el código puede ver y cambiar el plan. Se guarda en Cloudflare y se borra solo a los 60 días sin uso. La altura y tu ubicación no se comparten.</p>'+
     '<div class="acts"><button class="btn ghost" data-act="syleave">Salir del plan compartido</button><button class="btn ghost" data-act="mclose">Cerrar</button></div>';
   }else{
     h='<h2>👥 Plan compartido en vivo</h2>'+(msg?'<p><b>'+esc(msg)+'</b></p>':'')+
@@ -182,7 +182,7 @@ window.addEventListener('online',function(){if(SY)syncNow()});
 function isStandalone(){try{return !!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone)}catch(e){return false}}
 function syInstall(){
   try{
-    if(!isIos()||isStandalone())return;
+    if(DEMO||!isIos()||isStandalone())return;
     var want=location.pathname+(SY?'?s='+SY.code:'');
     if(location.pathname+location.search!==want&&!location.hash)history.replaceState(null,'',want);
   }catch(e){}

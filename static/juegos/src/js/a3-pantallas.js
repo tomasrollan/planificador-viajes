@@ -63,7 +63,7 @@ function planLink(days){
   var o={v:1,d:days.filter(function(d){return count(d)>0}).map(function(d){
     return {p:d.park,t:d.title||'',dt:d.date||'',i:planList(d).map(function(x){return [x.r.id,x.it.time||'',x.it.ll?1:0,x.it.end||'']})};
   })};
-  return o.d.length?location.origin+location.pathname+'#p='+b64e(o):'';
+  return o.d.length?location.origin+location.pathname+(DEMO?'?demo':'')+'#p='+b64e(o):'';
 }
 function readImport(t){
   var o;try{o=b64d(t)}catch(e){return null}
@@ -113,7 +113,7 @@ function renderPlan(day){
   var L=planList(day),prog=progAll(day),hasX=Object.keys(day.xs||{}).length>0;
   var top='';
   if(!L.length&&!hasX){
-    var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+    var standalone=DEMO||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
     return '<section class="card"><h2 class="h2">Empezá tu día en '+esc(dps(day).map(function(k){return PK[k].name}).join(' y '))+'</h2><p style="margin:6px 0 0">Elegí lo que querés hacer o cargá tus reservas de Lightning Lane con el botón 📷. Acá vas a ver tu plan y qué conviene hacer en cada momento.</p>'+(SY?'':'<p style="margin:8px 0 0"><button class="lnk" data-act="sala2" style="margin:0">👥 ¿Te compartieron un plan? Unite con el código</button></p>')+'<div class="acts"><button class="btn" data-act="tab" data-v="rides">🎢 Elegir atracciones</button><button class="btn ghost" data-act="cap">📷 Cargar mis reservas</button></div></section>'+
     (function(){var dx=doneExtra(day),sv=showsCount(day,true),tot=dx.n+sv;return tot?'<h3>✅ Ya hechas ('+tot+')</h3><div>'+dx.h+'</div>'+showsPlan(day,true):''})()+
     (Object.keys(day.done||{}).length?'<div class="card sum">'+prog+'</div>':'')+

@@ -59,4 +59,4 @@ function renderTabs(){
   var t=function(v,ic,lab){return '<button class="ntab'+(U.view===v?' on':'')+'" data-act="tab" data-v="'+v+'"'+(U.view===v?' aria-current="page"':'')+'><span aria-hidden="true">'+ic+'</span><i style="font-style:normal">'+lab+'</i></button>'};
   document.getElementById('tabs').innerHTML=t('plan','📋','Mi plan'+(n?'<b class="cnt">'+n+'</b>':''))+'<button class="ncap" data-act="cap" aria-label="Cargar reservas desde capturas de la app de Disney"><span class="nci" aria-hidden="true">📷</span><span class="ncl">Reservas</span></button>'+t('rides','🎢','Atracciones');
 }
-function renderHint(){document.getElementById('hint').innerHTML=''}
+function renderHint(){document.getElementById('hint').innerHTML=DEMO?demoBar():''}
