@@ -61,7 +61,7 @@ const data=[ lib,
   '(function(){var h=JDATA("horarios")||{};window.HORARIOS=h.data||{};window.HORARIOS_AT=h.at;window.HORARIOS_WEEK=h.week;})();' ].join('\n');
 const js=fs.readdirSync(path.join(R,'src/js')).filter(f=>f.endsWith('.js')).sort().map(f=>rd('src/js/'+f)).join('');
 const html=rd('src/index.html').replace('/*__CSS__*/',()=>rd('src/styles/app.css')).replace('/*__DATA__*/',()=>data).replace('/*__JS__*/',()=>js).replace('<!--__BLOCKS__-->',()=>blocks);
-let finalHtml=html;
+let finalHtml=process.env.DEMO==='1'?html.replace(/<title>[^<]*<\/title>/,'<title>Demo · Planificador de viajes</title>'):html;
 if(process.env.CSP==='1'){   // CSP estricta para hospedaje propio (no se usa en el visor de artifacts, que inyecta su propio script)
   const crypto=require('crypto');const hashes=[];finalHtml.replace(/<script>([\s\S]*?)<\/script>/g,(m,c)=>{hashes.push("'sha256-"+crypto.createHash('sha256').update(c).digest('base64')+"'");return m});
   const csp="default-src 'none'; script-src "+hashes.join(' ')+"; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
