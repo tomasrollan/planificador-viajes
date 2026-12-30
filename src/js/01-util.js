@@ -6,7 +6,7 @@ var mem={};
 var KEY='agency_planner_v3', PKEY='agency_planner_prefs';
 /* Nube: modo 'local' (todo en este navegador, como siempre), 'agency' (login + datos en la nube) o 'portal' (cliente con su link).
    Se decide al cargar. En jsdom y con ?local queda en modo local. El portal NUNCA lee ni escribe el almacenamiento local de la agencia. */
-var CL={mode:'local',on:false,cfg:window.CLOUD_CFG||null,gate:null};
+var CL={mode:'local',on:false,cfg:window.CLOUD_CFG||null,gate:null,demo:!!window.DEMO_ONLY};   // DEMO_ONLY: build de la demo pública (npm run build:demo), sin nube ni login
 (function(){ var c=CL.cfg, ua=navigator.userAgent||''; if(!c||!c.url||!c.key) return;
   if(!window.CLOUD_FORCE&&(/jsdom/i.test(ua)||/[?&]local(=|&|$)/.test(location.search))) return;
   CL.on=true; CL.mode=location.hash.indexOf('#portal-')===0?'portal':'agency'; })();

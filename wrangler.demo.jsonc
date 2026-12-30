@@ -1,0 +1,8 @@
+{
+  // Demo pública sin login ni nube (la genera "npm run build:demo"). Worker aparte: el sitio real sigue con su Access.
+  "name": "planificador-viajes-demo",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist-demo"
+  }
+}

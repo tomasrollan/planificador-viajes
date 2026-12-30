@@ -9,6 +9,7 @@
     S.seq=Math.max(S.seq||0,d.seq||0); S.uorDemoSeeded=true; save();
   }catch(e){}
 })();
-if(CL.mode==='agency') clStartAgency();
+if(window.DEMO_ONLY) clDemoBoot();
+else if(CL.mode==='agency') clStartAgency();
 else if(CL.mode==='portal') clPortalBoot();
 else { render(); try{ filesGc(); }catch(e){} }

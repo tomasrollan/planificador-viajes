@@ -198,6 +198,8 @@ function clUploads(){
 /* ---------- versión demo: datos de ejemplo en memoria; no toca ni sincroniza la agencia real ---------- */
 function clDemoState(){ var d=Repo.migrate(demo()); d.agency=Object.assign({},d.agency,{id:'demo',name:'Agencia Demo',tagline:'Versión demo'}); return d; }
 function clDemoStart(){ clearTimeout(_clT); CL.demo=true; CL.gate=null; dmem={}; S=clDemoState(); repo.set(S); UI.role='agus'; UI.preview=false; UI.cid=null; UI.tab='agenda'; location.hash='panel'; render(); window.scrollTo(0,0); }
+/* demo pública: arranca directo con los datos de ejemplo y respeta la dirección (por ejemplo, el link del portal de un cliente) */
+function clDemoBoot(){ dmem={}; S=clDemoState(); repo.set(S); render(); }
 function clDemoEnter(){
   if(!CL.eng) return clDemoStart();
   var tries=0, wait=function(){ return CL.syncNow().then(function(r){ if(r&&r.busy&&tries++<6) return new Promise(function(x){ setTimeout(x,600); }).then(wait); }); };
